@@ -1,0 +1,1077 @@
+[
+ {
+  "id": "s1",
+  "c": "hotel",
+  "n": "Lagoon Terrace Resort",
+  "d": "Bentota",
+  "s": "Beachfront, 400 guests, garden poruwa",
+  "p": 850000,
+  "social": {
+   "fb": "lagoonterraceresort",
+   "ig": "lagoonterraceresort",
+   "tt": "lagoonterraceresort"
+  },
+  "r": [
+   [
+    "Sample couple A",
+    5,
+    "Sunset ceremony by the lagoon was beautiful and the staff kept everything on time."
+   ],
+   [
+    "Sample couple B",
+    4,
+    "Great food. Parking was tight for our larger guest list."
+   ]
+  ]
+ },
+ {
+  "id": "s2",
+  "c": "hotel",
+  "n": "Hill Crest Manor",
+  "d": "Kandy",
+  "s": "Heritage hall, 250 guests, mountain views",
+  "p": 620000,
+  "social": {
+   "fb": "hillcrestmanor",
+   "ig": "hillcrestmanor",
+   "tt": "hillcrestmanor"
+  },
+  "r": [
+   [
+    "Sample couple C",
+    5,
+    "The hall photographed wonderfully and the rooms for family were comfortable."
+   ],
+   [
+    "Sample couple D",
+    4,
+    "Lovely venue, a little far from town for older guests."
+   ]
+  ]
+ },
+ {
+  "id": "s3",
+  "c": "hotel",
+  "n": "Kalutara Riverside Hall",
+  "d": "Kalutara",
+  "s": "Air-conditioned ballroom, 500 guests",
+  "p": 480000,
+  "social": {
+   "fb": "kalutarariversidehall",
+   "ig": "kalutarariversidehall",
+   "tt": "kalutarariversidehall"
+  },
+  "r": [
+   [
+    "Sample couple E",
+    4,
+    "Good value for the space. Sound system needed some adjusting."
+   ],
+   [
+    "Sample couple F",
+    5,
+    "Easy for guests from Colombo and the team was very helpful."
+   ]
+  ]
+ },
+ {
+  "id": "s4",
+  "c": "hotel",
+  "n": "Galle Fort Courtyard",
+  "d": "Galle",
+  "s": "Colonial courtyard, 120 guests, small weddings",
+  "p": 720000,
+  "social": {
+   "fb": "gallefortcourtyard",
+   "ig": "gallefortcourtyard",
+   "tt": "gallefortcourtyard"
+  },
+  "r": [
+   [
+    "Sample couple G",
+    5,
+    "Intimate and elegant. Perfect for our small guest list."
+   ]
+  ]
+ },
+ {
+  "id": "s5",
+  "c": "planner",
+  "n": "Mangala Events",
+  "d": "Colombo",
+  "s": "Full planning, Sinhala and Tamil traditions",
+  "p": 180000,
+  "social": {
+   "fb": "mangalaevents",
+   "ig": "mangalaevents",
+   "tt": "mangalaevents"
+  },
+  "r": [
+   [
+    "Sample couple H",
+    5,
+    "They handled every ritual timing and kept both families calm."
+   ],
+   [
+    "Sample couple I",
+    4,
+    "Very organised. Replies were quick during the final week."
+   ]
+  ]
+ },
+ {
+  "id": "s6",
+  "c": "planner",
+  "n": "Day-Of Coordinators Lanka",
+  "d": "Kalutara",
+  "s": "Day-of coordination, vendor management",
+  "p": 85000,
+  "social": {
+   "fb": "dayofcoordinatorslanka",
+   "ig": "dayofcoordinatorslanka",
+   "tt": "dayofcoordinatorslanka"
+  },
+  "r": [
+   [
+    "Sample couple J",
+    5,
+    "We planned most things ourselves and they made the day run smoothly."
+   ],
+   [
+    "Sample couple K",
+    4,
+    "Good value for day-of help."
+   ]
+  ]
+ },
+ {
+  "id": "s7",
+  "c": "planner",
+  "n": "Destination Vows",
+  "d": "Galle",
+  "s": "Beach and fort weddings, guest travel support",
+  "p": 260000,
+  "social": {
+   "fb": "destinationvows",
+   "ig": "destinationvows",
+   "tt": "destinationvows"
+  },
+  "r": [
+   [
+    "Sample couple L",
+    4,
+    "Handled hotel blocks for our overseas guests well."
+   ]
+  ]
+ },
+ {
+  "id": "s8",
+  "c": "decor",
+  "n": "Jasmine & Gold Decor",
+  "d": "Colombo",
+  "s": "Poruwa, stage and flower arches",
+  "p": 220000,
+  "social": {
+   "fb": "jasmineandgolddecor",
+   "ig": "jasmineandgolddecor",
+   "tt": "jasmineandgolddecor"
+  },
+  "r": [
+   [
+    "Sample couple M",
+    5,
+    "The poruwa flowers were fresh and exactly as in the mock-up."
+   ],
+   [
+    "Sample couple N",
+    5,
+    "Setup was done two hours early."
+   ]
+  ]
+ },
+ {
+  "id": "s9",
+  "c": "decor",
+  "n": "Lotus Lane Florals",
+  "d": "Negombo",
+  "s": "Fresh flower design, table centrepieces",
+  "p": 140000,
+  "social": {
+   "fb": "lotuslaneflorals",
+   "ig": "lotuslaneflorals",
+   "tt": "lotuslaneflorals"
+  },
+  "r": [
+   [
+    "Sample couple O",
+    4,
+    "Beautiful centrepieces. Some flowers wilted by evening in the heat."
+   ]
+  ]
+ },
+ {
+  "id": "s10",
+  "c": "decor",
+  "n": "Candlelight Studio",
+  "d": "Kandy",
+  "s": "Lighting, drapes and reception styling",
+  "p": 170000,
+  "social": {
+   "fb": "candlelightstudio",
+   "ig": "candlelightstudio",
+   "tt": "candlelightstudio"
+  },
+  "r": [
+   [
+    "Sample couple P",
+    5,
+    "Warm lighting transformed the hall."
+   ],
+   [
+    "Sample couple Q",
+    4,
+    "Great ideas, a few items arrived late."
+   ]
+  ]
+ },
+ {
+  "id": "s11",
+  "c": "trad",
+  "n": "Saree Atelier Colombo",
+  "d": "Colombo",
+  "s": "Kandyan osariya and bridal sarees, fittings included",
+  "p": 150000,
+  "social": {
+   "fb": "sareeateliercolombo",
+   "ig": "sareeateliercolombo",
+   "tt": "sareeateliercolombo"
+  },
+  "r": [
+   [
+    "Sample couple R",
+    5,
+    "The osariya fit perfectly after two fittings."
+   ],
+   [
+    "Sample couple S",
+    4,
+    "Beautiful work, order early for popular colours."
+   ]
+  ]
+ },
+ {
+  "id": "s12",
+  "c": "west",
+  "n": "Groom & Co Tailors",
+  "d": "Kalutara",
+  "s": "Suits, national dress and groomsmen sets",
+  "p": 65000,
+  "social": {
+   "fb": "groomandcotailors",
+   "ig": "groomandcotailors",
+   "tt": "groomandcotailors"
+  },
+  "r": [
+   [
+    "Sample couple T",
+    5,
+    "Sharp suits and delivered a week before the wedding."
+   ]
+  ]
+ },
+ {
+  "id": "s13",
+  "c": "west",
+  "n": "Bridal Bloom Rentals",
+  "d": "Negombo",
+  "s": "Gown and jewellery rental, alterations",
+  "p": 55000,
+  "social": {
+   "fb": "bridalbloomrentals",
+   "ig": "bridalbloomrentals",
+   "tt": "bridalbloomrentals"
+  },
+  "r": [
+   [
+    "Sample couple U",
+    4,
+    "Good rental value and quick alterations."
+   ],
+   [
+    "Sample couple V",
+    3,
+    "Nice gowns but limited sizes on weekends."
+   ]
+  ]
+ },
+ {
+  "id": "s14",
+  "c": "shop",
+  "n": "Pearl Jewellers",
+  "d": "Colombo",
+  "s": "Wedding jewellery sets, custom orders",
+  "p": 300000,
+  "social": {
+   "fb": "pearljewellers",
+   "ig": "pearljewellers",
+   "tt": "pearljewellers"
+  },
+  "r": [
+   [
+    "Sample couple W",
+    5,
+    "Clear pricing and the custom necklace was finished on time."
+   ]
+  ]
+ },
+ {
+  "id": "s15",
+  "c": "cards",
+  "n": "Invitations by Nila",
+  "d": "Kandy",
+  "s": "Printed cards, e-invites, return gifts",
+  "p": 45000,
+  "social": {
+   "fb": "invitationsbynila",
+   "ig": "invitationsbynila",
+   "tt": "invitationsbynila"
+  },
+  "r": [
+   [
+    "Sample couple X",
+    5,
+    "Lovely paper and quick proofs."
+   ],
+   [
+    "Sample couple Y",
+    4,
+    "Good designs, a short delay at printing."
+   ]
+  ]
+ },
+ {
+  "id": "s16",
+  "c": "cake",
+  "n": "Sweet Tier Bakery",
+  "d": "Galle",
+  "s": "Wedding cakes, dessert tables",
+  "p": 60000,
+  "social": {
+   "fb": "sweettierbakery",
+   "ig": "sweettierbakery",
+   "tt": "sweettierbakery"
+  },
+  "r": [
+   [
+    "Sample couple Z",
+    5,
+    "The cake tasted as good as it looked."
+   ]
+  ]
+ },
+ {
+  "id": "s17",
+  "c": "cake",
+  "n": "Tiered Dreams Cakes",
+  "d": "Colombo",
+  "s": "Custom fondant and floral cakes, tasting sessions",
+  "p": 85000,
+  "social": {
+   "fb": "tiereddreamscakes",
+   "ig": "tiereddreamscakes",
+   "tt": "tiereddreamscakes"
+  },
+  "r": [
+   [
+    "Sample couple AA",
+    5,
+    "The design matched our sketch and the tasting helped us choose flavours."
+   ],
+   [
+    "Sample couple AB",
+    4,
+    "Beautiful cake, delivery slot was slightly late."
+   ]
+  ]
+ },
+ {
+  "id": "s18",
+  "c": "cake",
+  "n": "Sugar Petal Studio",
+  "d": "Kandy",
+  "s": "Buttercream cakes, cupcake towers, eggless options",
+  "p": 48000,
+  "social": {
+   "fb": "sugarpetalstudio",
+   "ig": "sugarpetalstudio",
+   "tt": "sugarpetalstudio"
+  },
+  "r": [
+   [
+    "Sample couple AC",
+    5,
+    "Eggless cake for our guests was soft and not too sweet."
+   ]
+  ]
+ },
+ {
+  "id": "s19",
+  "c": "west",
+  "n": "Satin & Lace Bridal",
+  "d": "Colombo",
+  "s": "White gowns, veils and bridesmaid dresses",
+  "p": 180000,
+  "social": {
+   "fb": "satinandlacebridal",
+   "ig": "satinandlacebridal",
+   "tt": "satinandlacebridal"
+  },
+  "r": [
+   [
+    "Sample couple AD",
+    5,
+    "The gown was altered twice until it fit perfectly."
+   ],
+   [
+    "Sample couple AE",
+    4,
+    "Lovely selection, book fittings early."
+   ]
+  ]
+ },
+ {
+  "id": "s20",
+  "c": "trad",
+  "n": "Kandyan Heritage Wear",
+  "d": "Kandy",
+  "s": "Kandyan osariya, groom national dress, hand-woven fabric",
+  "p": 120000,
+  "social": {
+   "fb": "kandyanheritagewear",
+   "ig": "kandyanheritagewear",
+   "tt": "kandyanheritagewear"
+  },
+  "r": [
+   [
+    "Sample couple AF",
+    5,
+    "Authentic details and the groom looked excellent on the poruwa."
+   ]
+  ]
+ },
+ {
+  "id": "s21",
+  "c": "trad",
+  "n": "Silk Loom Jaffna",
+  "d": "Jaffna",
+  "s": "Tamil bridal sarees and veshti sets, silk and zari",
+  "p": 140000,
+  "social": {
+   "fb": "silkloomjaffna",
+   "ig": "silkloomjaffna",
+   "tt": "silkloomjaffna"
+  },
+  "r": [
+   [
+    "Sample couple AG",
+    5,
+    "Rich silk sarees and helpful advice on colours for the muhurtham."
+   ]
+  ]
+ },
+ {
+  "id": "s22",
+  "c": "ceremony",
+  "n": "Magul Ashtaka Gurus",
+  "d": "Colombo",
+  "s": "Poruwa ceremony guidance, ashtaka and jayamangala gatha chanting",
+  "p": 35000,
+  "social": {
+   "fb": "magulashtakagurus",
+   "ig": "magulashtakagurus",
+   "tt": "magulashtakagurus"
+  },
+  "r": [
+   [
+    "Sample couple AH",
+    5,
+    "They explained each ritual to our guests and kept to the auspicious time."
+   ],
+   [
+    "Sample couple AI",
+    5,
+    "Calm, respectful and very experienced."
+   ]
+  ]
+ },
+ {
+  "id": "s23",
+  "c": "ceremony",
+  "n": "Kandyan Drums & Dance Troupe",
+  "d": "Kandy",
+  "s": "Magul bera drummers, Ves dancers, welcome procession",
+  "p": 90000,
+  "social": {
+   "fb": "kandyandrumsanddancetroupe",
+   "ig": "kandyandrumsanddancetroupe",
+   "tt": "kandyandrumsanddancetroupe"
+  },
+  "r": [
+   [
+    "Sample couple AJ",
+    5,
+    "The procession was the highlight of our arrival."
+   ],
+   [
+    "Sample couple AK",
+    4,
+    "Great performance, needed clear space for the dancers."
+   ]
+  ]
+ },
+ {
+  "id": "s24",
+  "c": "ceremony",
+  "n": "Grace Chapel Wedding Ministry",
+  "d": "Negombo",
+  "s": "Church ceremonies, ministers, choir and rehearsal support",
+  "p": 60000,
+  "social": {
+   "fb": "gracechapelweddingministry",
+   "ig": "gracechapelweddingministry",
+   "tt": "gracechapelweddingministry"
+  },
+  "r": [
+   [
+    "Sample couple AL",
+    5,
+    "The rehearsal made the church ceremony stress-free."
+   ]
+  ]
+ },
+ {
+  "id": "s25",
+  "c": "ceremony",
+  "n": "Kurukkal Wedding Services",
+  "d": "Colombo",
+  "s": "Hindu priests, homam fire ceremony, thirumana rituals",
+  "p": 55000,
+  "social": {
+   "fb": "kurukkalweddingservices",
+   "ig": "kurukkalweddingservices",
+   "tt": "kurukkalweddingservices"
+  },
+  "r": [
+   [
+    "Sample couple AM",
+    5,
+    "Every ritual was explained in both Tamil and English."
+   ]
+  ]
+ },
+ {
+  "id": "s26",
+  "c": "ceremony",
+  "n": "Nikah Services Lanka",
+  "d": "Colombo",
+  "s": "Muslim wedding officiants, nikah arrangements, documentation help",
+  "p": 30000,
+  "social": {
+   "fb": "nikahserviceslanka",
+   "ig": "nikahserviceslanka",
+   "tt": "nikahserviceslanka"
+  },
+  "r": [
+   [
+    "Sample couple AN",
+    5,
+    "Smooth and respectful. Paperwork was ready on time."
+   ]
+  ]
+ },
+ {
+  "id": "s27",
+  "c": "ceremony",
+  "n": "Marriage Registration Helpers",
+  "d": "Kalutara",
+  "s": "Registrar booking, certificates and legal paperwork",
+  "p": 20000,
+  "social": {
+   "fb": "marriageregistrationhelpers",
+   "ig": "marriageregistrationhelpers",
+   "tt": "marriageregistrationhelpers"
+  },
+  "r": [
+   [
+    "Sample couple AO",
+    4,
+    "Saved us several trips to the registrar office."
+   ]
+  ]
+ },
+ {
+  "id": "s28",
+  "c": "cards",
+  "n": "Ink & Thread Cards",
+  "d": "Colombo",
+  "s": "Letterpress and laser-cut invitations, Sinhala, Tamil and English",
+  "p": 70000,
+  "social": {
+   "fb": "inkandthreadcards",
+   "ig": "inkandthreadcards",
+   "tt": "inkandthreadcards"
+  },
+  "r": [
+   [
+    "Sample couple AP",
+    5,
+    "Elegant cards and the Sinhala lettering was spot on."
+   ]
+  ]
+ },
+ {
+  "id": "s29",
+  "c": "cards",
+  "n": "Digital Vows Invites",
+  "d": "Galle",
+  "s": "E-invites, WhatsApp cards, save-the-date videos",
+  "p": 18000,
+  "social": {
+   "fb": "digitalvowsinvites",
+   "ig": "digitalvowsinvites",
+   "tt": "digitalvowsinvites"
+  },
+  "r": [
+   [
+    "Sample couple AQ",
+    4,
+    "Quick turnaround and easy to share with relatives abroad."
+   ]
+  ]
+ },
+ {
+  "id": "s30",
+  "c": "hotel",
+  "n": "Nuwara Eliya Garden Lodge",
+  "d": "Nuwara Eliya",
+  "s": "Colonial gardens, 150 guests, misty hill views",
+  "p": 540000,
+  "social": {
+   "fb": "nuwaraeliyagardenlodge",
+   "ig": "nuwaraeliyagardenlodge",
+   "tt": "nuwaraeliyagardenlodge"
+  },
+  "r": [
+   [
+    "Sample couple AR",
+    5,
+    "Cool weather and gorgeous gardens for photos."
+   ]
+  ]
+ },
+ {
+  "id": "s31",
+  "c": "hotel",
+  "n": "Matara Coast Pavilion",
+  "d": "Matara",
+  "s": "Beachside pavilion, 300 guests, sunset ceremonies",
+  "p": 560000,
+  "social": {
+   "fb": "mataracoastpavilion",
+   "ig": "mataracoastpavilion",
+   "tt": "mataracoastpavilion"
+  },
+  "r": [
+   [
+    "Sample couple AS",
+    4,
+    "Beautiful setting. Breezy evening, so plan the decor for wind."
+   ]
+  ]
+ },
+ {
+  "id": "s32",
+  "c": "photo",
+  "n": "Golden Hour Pictures",
+  "d": "Colombo",
+  "s": "Wedding photography and cinematic film, two photographers",
+  "p": 250000,
+  "social": {
+   "fb": "goldenhourpictures",
+   "ig": "goldenhourpictures",
+   "tt": "goldenhourpictures"
+  },
+  "r": [
+   [
+    "Sample couple BA",
+    5,
+    "They caught the small moments with our grandparents. Album arrived in six weeks."
+   ],
+   [
+    "Sample couple BB",
+    4,
+    "Beautiful photos. Film edit took longer than promised."
+   ]
+  ]
+ },
+ {
+  "id": "s33",
+  "c": "photo",
+  "n": "Lens & Lotus",
+  "d": "Galle",
+  "s": "Pre-wedding shoots at the fort and beaches, albums",
+  "p": 160000,
+  "social": {
+   "fb": "lensandlotus",
+   "ig": "lensandlotus",
+   "tt": "lensandlotus"
+  },
+  "r": [
+   [
+    "Sample couple BC",
+    5,
+    "The pre-wedding shoot at sunrise was worth the early start."
+   ]
+  ]
+ },
+ {
+  "id": "s34",
+  "c": "photo",
+  "n": "Frame by Frame Studio",
+  "d": "Kandy",
+  "s": "Traditional ceremony photography, album design",
+  "p": 120000,
+  "social": {
+   "fb": "framebyframestudio",
+   "ig": "framebyframestudio",
+   "tt": "framebyframestudio"
+  },
+  "r": [
+   [
+    "Sample couple BD",
+    5,
+    "They knew exactly where to stand during the poruwa ceremony."
+   ],
+   [
+    "Sample couple BE",
+    4,
+    "Great value and friendly team."
+   ]
+  ]
+ },
+ {
+  "id": "s35",
+  "c": "music",
+  "n": "Rhythm Nation DJs",
+  "d": "Colombo",
+  "s": "DJ, sound and dance-floor lighting, Sinhala and English sets",
+  "p": 95000,
+  "social": {
+   "fb": "rhythmnationdjs",
+   "ig": "rhythmnationdjs",
+   "tt": "rhythmnationdjs"
+  },
+  "r": [
+   [
+    "Sample couple BF",
+    5,
+    "The dance floor was full all night."
+   ],
+   [
+    "Sample couple BG",
+    4,
+    "Good mix of songs for all ages."
+   ]
+  ]
+ },
+ {
+  "id": "s36",
+  "c": "music",
+  "n": "Sunset Strings Band",
+  "d": "Kalutara",
+  "s": "Live band for homecoming and receptions, baila and pop",
+  "p": 140000,
+  "social": {
+   "fb": "sunsetstringsband",
+   "ig": "sunsetstringsband",
+   "tt": "sunsetstringsband"
+  },
+  "r": [
+   [
+    "Sample couple BH",
+    5,
+    "Our relatives loved the baila set."
+   ]
+  ]
+ },
+ {
+  "id": "s37",
+  "c": "music",
+  "n": "Raga Evenings",
+  "d": "Jaffna",
+  "s": "Nadaswaram and thavil musicians for Tamil weddings",
+  "p": 80000,
+  "social": {
+   "fb": "ragaevenings",
+   "ig": "ragaevenings",
+   "tt": "ragaevenings"
+  },
+  "r": [
+   [
+    "Sample couple BI",
+    5,
+    "The music made the muhurtham feel special."
+   ]
+  ]
+ },
+ {
+  "id": "s38",
+  "c": "catering",
+  "n": "Spice Route Catering",
+  "d": "Colombo",
+  "s": "Buffets for 200 to 600 guests, Sri Lankan and Chinese menus",
+  "p": 3200,
+  "social": {
+   "fb": "spiceroutecatering",
+   "ig": "spiceroutecatering",
+   "tt": "spiceroutecatering"
+  },
+  "r": [
+   [
+    "Sample couple BJ",
+    5,
+    "Food stayed hot and there were no queues."
+   ],
+   [
+    "Sample couple BK",
+    4,
+    "Great curries. Dessert table was a little small."
+   ]
+  ]
+ },
+ {
+  "id": "s39",
+  "c": "catering",
+  "n": "Banana Leaf Kitchen",
+  "d": "Kandy",
+  "s": "Rice and curry banquets, traditional sweets such as kevum and kokis",
+  "p": 2600,
+  "social": {
+   "fb": "bananaleafkitchen",
+   "ig": "bananaleafkitchen",
+   "tt": "bananaleafkitchen"
+  },
+  "r": [
+   [
+    "Sample couple BL",
+    5,
+    "Tasted like home cooking and our elders were delighted."
+   ]
+  ]
+ },
+ {
+  "id": "s40",
+  "c": "catering",
+  "n": "Coastal Seafood Catering",
+  "d": "Negombo",
+  "s": "Seafood buffets, live cooking stations",
+  "p": 3800,
+  "social": {
+   "fb": "coastalseafoodcatering",
+   "ig": "coastalseafoodcatering",
+   "tt": "coastalseafoodcatering"
+  },
+  "r": [
+   [
+    "Sample couple BM",
+    4,
+    "Fresh prawns and crab. Plan extra time for live stations."
+   ]
+  ]
+ },
+ {
+  "id": "s41",
+  "c": "beauty",
+  "n": "Bridal Dressing by Dilani",
+  "d": "Colombo",
+  "s": "Bridal dressing, saree draping, makeup and hair, trial included",
+  "p": 75000,
+  "social": {
+   "fb": "bridaldressingbydilani",
+   "ig": "bridaldressingbydilani",
+   "tt": "bridaldressingbydilani"
+  },
+  "r": [
+   [
+    "Sample couple BN",
+    5,
+    "The saree draping stayed perfect through a very long day."
+   ],
+   [
+    "Sample couple BO",
+    4,
+    "Beautiful makeup. Start time was slightly early."
+   ]
+  ]
+ },
+ {
+  "id": "s42",
+  "c": "beauty",
+  "n": "Glow Studio Matara",
+  "d": "Matara",
+  "s": "Makeup, hair and groom grooming packages",
+  "p": 40000,
+  "social": {
+   "fb": "glowstudiomatara",
+   "ig": "glowstudiomatara",
+   "tt": "glowstudiomatara"
+  },
+  "r": [
+   [
+    "Sample couple BP",
+    5,
+    "Natural look and they stayed to touch up before the reception."
+   ]
+  ]
+ },
+ {
+  "id": "s43",
+  "c": "cars",
+  "n": "Vintage Wedding Cars",
+  "d": "Kandy",
+  "s": "Classic cars with floral decoration and chauffeur",
+  "p": 45000,
+  "social": {
+   "fb": "vintageweddingcars",
+   "ig": "vintageweddingcars",
+   "tt": "vintageweddingcars"
+  },
+  "r": [
+   [
+    "Sample couple BQ",
+    5,
+    "The car looked stunning in our photos."
+   ]
+  ]
+ },
+ {
+  "id": "s44",
+  "c": "cars",
+  "n": "Guest Coach Rentals",
+  "d": "Kalutara",
+  "s": "Buses and vans for guest transport between venues",
+  "p": 60000,
+  "social": {
+   "fb": "guestcoachrentals",
+   "ig": "guestcoachrentals",
+   "tt": "guestcoachrentals"
+  },
+  "r": [
+   [
+    "Sample couple BR",
+    4,
+    "Drivers were on time and guests arrived together."
+   ]
+  ]
+ },
+ {
+  "id": "s47",
+  "c": "extras",
+  "n": "Photo Booth Lanka",
+  "d": "Colombo",
+  "s": "Photo booth with props and instant prints",
+  "p": 35000,
+  "social": {
+   "fb": "photoboothlanka",
+   "ig": "photoboothlanka",
+   "tt": "photoboothlanka"
+  },
+  "r": [
+   [
+    "Sample couple BU",
+    5,
+    "Guests of every age queued up for it."
+   ]
+  ]
+ },
+ {
+  "id": "s48",
+  "c": "extras",
+  "n": "Live Stream & Drone Crew",
+  "d": "Colombo",
+  "s": "Live stream for relatives abroad, drone footage",
+  "p": 55000,
+  "social": {
+   "fb": "livestreamanddronecrew",
+   "ig": "livestreamanddronecrew",
+   "tt": "livestreamanddronecrew"
+  },
+  "r": [
+   [
+    "Sample couple BV",
+    5,
+    "Our family in Australia watched the whole ceremony live."
+   ]
+  ]
+ },
+ {
+  "id": "s49",
+  "c": "extras",
+  "n": "Kids Corner Crew",
+  "d": "Colombo",
+  "s": "Child minders, play area and activities during the reception",
+  "p": 25000,
+  "social": {
+   "fb": "kidscornercrew",
+   "ig": "kidscornercrew",
+   "tt": "kidscornercrew"
+  },
+  "r": [
+   [
+    "Sample couple BW",
+    5,
+    "Parents could relax while the children had fun."
+   ]
+  ]
+ },
+ {
+  "id": "s50",
+  "c": "extras",
+  "n": "Thambili & Treats Carts",
+  "d": "Kalutara",
+  "s": "Welcome king coconut, ice cream and street-food carts",
+  "p": 70000,
+  "social": {
+   "fb": "thambiliandtreatscarts",
+   "ig": "thambiliandtreatscarts",
+   "tt": "thambiliandtreatscarts"
+  },
+  "r": [
+   [
+    "Sample couple BX",
+    4,
+    "A fun welcome for guests arriving in the heat."
+   ]
+  ]
+ },
+ {
+  "id": "s51",
+  "c": "extras",
+  "n": "Gifted Favours",
+  "d": "Galle",
+  "s": "Custom return gifts and favour boxes",
+  "p": 45000,
+  "social": {
+   "fb": "giftedfavours",
+   "ig": "giftedfavours",
+   "tt": "giftedfavours"
+  },
+  "r": [
+   [
+    "Sample couple BY",
+    5,
+    "Guests loved the handmade favour boxes."
+   ]
+  ]
+ }
+]

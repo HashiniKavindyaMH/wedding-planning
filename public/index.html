@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vivaha Wedding Planner</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2714%27 fill=%27%237A1F4B%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,700&family=Figtree:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <div class="brand">Vivaha<small>Wedding Planner</small></div>
+    <nav class="mainnav" role="tablist" aria-label="Sections">
+      <button role="tab" id="tab-browse" aria-selected="true" data-view="browse">Browse</button>
+      <button role="tab" id="tab-mine" aria-selected="false" data-view="mine">My wedding<span class="badge" id="favCount">0</span></button>
+      <button role="tab" id="tab-biz" aria-selected="false" data-view="biz">For businesses</button>
+      <button role="tab" id="tab-admin" aria-selected="false" data-view="admin" hidden>Admin</button>
+    </nav>
+    <div class="authbox" id="authBox"></div>
+  </div>
+</div>
+
+<main class="wrap">
+  <section id="view-browse">
+    <div class="hero">
+      <h1>Hotels, planners, decor and wedding wear in one place</h1>
+      <p>Compare venues and vendors, see their work, read reviews from other couples, and save your favourites into one shortlist with a running budget.</p>
+      <div class="sample-note">Listings without a "Joined" badge are made-up samples. Real businesses create an account under "For businesses". Their profile appears here once it has been approved.</div>
+      <div class="search">
+        <input id="q" type="search" placeholder="Search by name, style or town" aria-label="Search vendors">
+        <select id="district" aria-label="District"></select>
+        <select id="sort" aria-label="Sort by">
+          <option value="rating">Top rated</option>
+          <option value="low">Price: low to high</option>
+          <option value="high">Price: high to low</option>
+          <option value="reviews">Most reviewed</option>
+        </select>
+      </div>
+    </div>
+    <div class="cats" id="cats" role="group" aria-label="Categories"></div>
+    <div class="count" id="count" aria-live="polite"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="view-mine" class="panel" hidden>
+    <h2>Your wedding</h2>
+    <div class="cols">
+      <div class="box">
+        <div class="field"><label for="pNames">Couple</label><input id="pNames" placeholder="e.g. Hashini &amp; Kavindu"></div>
+        <div class="two">
+          <div class="field"><label for="pDate">Wedding date</label><input id="pDate" type="date"></div>
+          <div class="field"><label for="pGuests">Guests</label><input id="pGuests" type="number" min="0" placeholder="250"></div>
+        </div>
+        <div class="field"><label for="pBudget">Total budget (LKR)</label><input id="pBudget" type="number" min="0" step="50000" placeholder="3000000"></div>
+        <div id="countdown"></div>
+      </div>
+      <div class="box">
+        <h3>Shortlist</h3>
+        <div class="short" id="short"></div>
+        <div class="total"><span>Estimated starting cost</span><span class="price" id="sum">LKR 0</span></div>
+        <div class="bar" aria-hidden="true"><i id="barFill" style="width:0%"></i></div>
+        <div class="meta" id="budgetNote"></div>
+      </div>
+    </div>
+    <div class="box help">
+      <h3>Need help planning?</h3>
+      <p>Send your date, guest count, budget and shortlist to a planner and ask for availability and a quote.</p>
+      <div><button class="btn" id="askPlanner" type="button">Message a planner</button></div>
+    </div>
+  </section>
+
+  <section id="view-biz" class="panel" hidden>
+    <h2>List your business</h2>
+    <p class="meta" style="max-width:62ch;margin:0">Add your services, sample packages, how you work, photos of your finished work, up to three phone numbers and your social media. We check every new business before it appears to couples. You can edit your profile any time.</p>
+    <div class="box" id="bizGate" hidden>
+      <p id="bizGateMsg" style="margin:0"></p>
+      <div class="acts"><button class="btn" type="button" id="bizSignup">Create a business account</button><button class="btn ghost" type="button" id="bizLogin">Log in</button></div>
+    </div>
+    <div id="bizStatus" hidden></div>
+    <form class="box vform" id="bizForm" novalidate hidden>
+      <div class="sec">
+        <h3>Business</h3>
+        <div class="two">
+          <div class="field"><label for="fName">Business name</label><input id="fName" maxlength="60" placeholder="e.g. Golden Hour Pictures"></div>
+          <div class="field"><label for="fCat">Category</label><select id="fCat"></select></div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="fDistrict">Town or district</label><select id="fDistrict"></select></div>
+          <div class="field"><label for="fPrice">Starting price (LKR)</label><input id="fPrice" type="number" min="0" step="1000" placeholder="150000"></div>
+        </div>
+        <div class="field"><label for="fTag">One-line summary</label><input id="fTag" maxlength="120" placeholder="e.g. Wedding photography and film, two photographers"></div>
+      </div>
+      <div class="sec">
+        <h3>Your work</h3>
+        <div class="field"><label for="fAbout">About your business</label><textarea id="fAbout" maxlength="900" placeholder="Who you are, how long you have been doing weddings, the areas you cover."></textarea></div>
+        <div class="field"><label for="fSamples">Sample work and packages (one per line)</label><textarea id="fSamples" maxlength="900" placeholder="Silver package: 8 hours, 1 photographer, 300 edited photos&#10;Gold package: full day, 2 photographers, album and film"></textarea></div>
+        <div class="field"><label for="fHow">How you work (one step per line)</label><textarea id="fHow" maxlength="900" placeholder="Free meeting to discuss your plans&#10;Quote and date booking with a deposit&#10;Planning call one week before&#10;Delivery of your work within 4 weeks"></textarea></div>
+      </div>
+      <div class="sec">
+        <h3>Photos of finished work</h3>
+        <div class="meta">Up to 8 photos. Each is resized to load fast.</div>
+        <div class="thumbs" id="thumbs"></div>
+        <div><input id="fPhotos" type="file" accept="image/*" multiple aria-label="Add photos"></div>
+      </div>
+      <div class="sec">
+        <h3>Contact numbers</h3>
+        <div class="three">
+          <div class="field"><label for="fP1">Phone 1</label><input id="fP1" inputmode="tel" maxlength="20" placeholder="077 123 4567"></div>
+          <div class="field"><label for="fP2">Phone 2</label><input id="fP2" inputmode="tel" maxlength="20" placeholder="Optional"></div>
+          <div class="field"><label for="fP3">Phone 3</label><input id="fP3" inputmode="tel" maxlength="20" placeholder="Optional"></div>
+        </div>
+        <div class="field"><label for="fWa">WhatsApp number (with country code, for example 94771234567)</label><input id="fWa" inputmode="tel" maxlength="20" placeholder="Optional"></div>
+      </div>
+      <div class="sec">
+        <h3>Social media and website</h3>
+        <div class="two">
+          <div class="field"><label for="fFb">Facebook page link</label><input id="fFb" maxlength="200" placeholder="facebook.com/yourpage"></div>
+          <div class="field"><label for="fIg">Instagram link</label><input id="fIg" maxlength="200" placeholder="instagram.com/yourname"></div>
+          <div class="field"><label for="fTt">TikTok link</label><input id="fTt" maxlength="200" placeholder="tiktok.com/@yourname"></div>
+          <div class="field"><label for="fYt">YouTube link</label><input id="fYt" maxlength="200" placeholder="youtube.com/@yourchannel"></div>
+        </div>
+        <div class="field"><label for="fWeb">Website</label><input id="fWeb" maxlength="200" placeholder="www.yourbusiness.lk"></div>
+      </div>
+      <div class="err" id="fErr" role="alert"></div>
+      <div class="acts" style="align-items:center">
+        <button class="btn" type="submit" id="fSave">Save my profile</button>
+        <button class="danger" type="button" id="fDel" hidden>Remove my listing</button>
+        <span class="toast" id="fToast" aria-live="polite"></span>
+      </div>
+    </form>
+  </section>
+
+  <section id="view-admin" class="panel" hidden>
+    <h2>Admin</h2>
+    <div class="box"><h3>Business listings</h3><div id="admListings"></div></div>
+    <div class="box"><h3>Latest reviews</h3><div id="admReviews"></div></div>
+  </section>
+</main>
+
+<dialog id="pDlg" class="big" aria-labelledby="pTitle">
+  <div class="prof">
+    <div class="cover" id="pCover"></div>
+    <div class="inner">
+      <header style="display:flex;justify-content:space-between;gap:12px;align-items:start">
+        <div>
+          <h2 id="pTitle" style="font-size:1.6rem"></h2>
+          <div class="meta" id="pMeta"></div>
+        </div>
+        <button class="x" id="pClose" aria-label="Close">&times;</button>
+      </header>
+      <div id="pBody" style="display:grid;gap:18px"></div>
+      <div class="acts"><button class="btn" id="pContact" type="button">Message this vendor</button><button class="btn ghost" id="pFav" type="button"></button></div>
+      <div id="pRevs" class="revs"></div>
+      <div class="note revform-note" id="revGate" hidden></div>
+      <form class="form" id="revForm">
+        <h3>Add your review</h3>
+        <div class="field" style="max-width:180px"><label for="rStars">Rating</label>
+            <select id="rStars"><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select>
+        </div>
+        <div class="field"><label for="rText">What was it like?</label><textarea id="rText" required maxlength="500" placeholder="Tell other couples about the service, value and the day itself."></textarea></div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn" type="submit">Post review</button><span class="toast" id="toast" aria-live="polite"></span></div>
+      </form>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="cDlg" aria-labelledby="cTitle">
+  <div class="dlg">
+    <header>
+      <div>
+        <h2 id="cTitle">Contact a vendor</h2>
+        <div class="meta">Your details are filled in from My wedding. Edit the message before you send it.</div>
+      </div>
+      <button class="x" id="cClose" aria-label="Close">&times;</button>
+    </header>
+    <div class="field"><label for="cTo">To</label><select id="cTo"></select></div>
+    <div class="field"><label for="cMsg">Message</label><textarea id="cMsg"></textarea></div>
+    <div class="acts">
+      <button class="btn" id="cCopy" type="button">Copy message</button>
+      <a class="btn ghost" id="cWa" href="https://wa.me/" target="_blank" rel="noopener">Open WhatsApp</a>
+    </div>
+    <div class="toast" id="cToast" aria-live="polite"></div>
+    <div class="meta" id="cHelp"></div>
+  </div>
+</dialog>
+
+<dialog id="aDlg" aria-labelledby="aTitle">
+  <div class="dlg">
+    <header>
+      <h2 id="aTitle">Welcome</h2>
+      <button class="x" id="aClose" aria-label="Close">&times;</button>
+    </header>
+    <div class="tabs" role="tablist"><button type="button" role="tab" id="aTabLogin" aria-selected="true">Log in</button><button type="button" role="tab" id="aTabSignup" aria-selected="false">Sign up</button></div>
+    <form class="vform" id="aForm" novalidate>
+      <div class="field" id="aNameF" hidden><label for="aName">Your name (shown on reviews)</label><input id="aName" maxlength="60" autocomplete="name"></div>
+      <div class="field"><label for="aEmail">Email</label><input id="aEmail" type="email" maxlength="120" autocomplete="email"></div>
+      <div class="field"><label for="aPass">Password (8 or more characters)</label><input id="aPass" type="password" maxlength="200" autocomplete="current-password"></div>
+      <div class="radios" id="aRoleF" hidden>
+        <label><input type="radio" name="aRole" value="couple" checked> I am planning a wedding</label>
+        <label><input type="radio" name="aRole" value="vendor"> I run a wedding business</label>
+      </div>
+      <div class="err" id="aErr" role="alert"></div>
+      <div><button class="btn" type="submit" id="aSubmit">Log in</button></div>
+    </form>
+  </div>
+</dialog>
+
+<script src="/app.js"></script>
+</body>
+</html>

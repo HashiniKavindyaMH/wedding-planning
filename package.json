@@ -1,0 +1,13 @@
+{
+  "name": "vivaha-wedding-planner",
+  "version": "1.0.0",
+  "description": "Wedding vendor marketplace: accounts, vendor profiles with photos, reviews and admin approval. No third-party dependencies.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=22.13" },
+  "license": "UNLICENSED",
+  "private": true
+}
