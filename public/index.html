@@ -166,6 +166,13 @@
 
   <section id="view-admin" class="panel" hidden>
     <h2>Admin</h2>
+    <div class="box"><h3>Reset a user's password</h3>
+      <div class="meta">For a couple or business who forgot their password. Check that it is really them, then send them the link. It works once and lasts 24 hours.</div>
+      <div class="field"><label for="resetEmail">Their account email</label><input id="resetEmail" type="email" maxlength="120" autocomplete="off"></div>
+      <div><button class="btn" type="button" id="resetMake">Create reset link</button></div>
+      <div class="meta" id="resetMsg" aria-live="polite"></div>
+      <div class="field" id="resetOut" hidden><label for="resetLink">Copy this link and send it to them</label><input id="resetLink" readonly></div>
+    </div>
     <div class="box"><h3>Business listings</h3><div id="admListings"></div></div>
     <div class="box"><h3>Payments</h3><div id="admPayments"></div></div>
     <div class="box"><h3>Latest reviews</h3><div id="admReviews"></div></div>
@@ -236,6 +243,23 @@
       </div>
       <div class="err" id="aErr" role="alert"></div>
       <div><button class="btn" type="submit" id="aSubmit">Log in</button></div>
+      <div><button class="btn ghost" type="button" id="aForgot">Forgot password?</button></div>
+      <div class="meta" id="aForgotHelp" hidden></div>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="rDlg" aria-labelledby="rTitle">
+  <div class="dlg">
+    <header>
+      <h2 id="rTitle">Choose a new password</h2>
+      <button class="x" id="rClose" type="button" aria-label="Close">&times;</button>
+    </header>
+    <form class="vform" id="rForm" novalidate>
+      <div class="field"><label for="rPass">New password (8 or more characters)</label><input id="rPass" type="password" maxlength="200" autocomplete="new-password"></div>
+      <div class="field"><label for="rPass2">Type it again</label><input id="rPass2" type="password" maxlength="200" autocomplete="new-password"></div>
+      <div class="err" id="rErr" role="alert"></div>
+      <div><button class="btn" type="submit" id="rSubmit">Save new password</button></div>
     </form>
   </div>
 </dialog>

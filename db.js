@@ -22,6 +22,11 @@ function openDb(dataDir) {
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       expires INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS password_resets (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      token_hash TEXT NOT NULL UNIQUE,
+      expires INTEGER NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS vendors (
       id TEXT PRIMARY KEY,
       user_id INTEGER UNIQUE REFERENCES users(id) ON DELETE CASCADE,

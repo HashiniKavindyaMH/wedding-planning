@@ -234,3 +234,21 @@ test('PayHere notify verifies signature, amount and repeats', async () => {
 test('config endpoint', async () => {
   const r = await client()('GET', '/api/config'); assert.deepEqual(r.json.fee, { amount: '50.00', currency: 'USD', days: 365 }); assert.equal(r.json.mode, 'demo');
 });
+
+test('password reset link: admin creates it, it works once, admins are excluded', async () => {
+  const u = client(), admin = client();
+  await u('POST', '/api/auth/register', { email: 'forgot@example.com', name: 'For Got', password: 'oldpassword1', role: 'couple' });
+  assert.equal((await u('POST', '/api/admin/password-reset', { email: 'forgot@example.com' })).status, 403);
+  await admin('POST', '/api/auth/login', { email: 'admin@example.com', password: 'adminpass123' });
+  assert.equal((await admin('POST', '/api/admin/password-reset', { email: 'admin@example.com' })).status, 400);
+  assert.equal((await admin('POST', '/api/admin/password-reset', { email: 'nobody@example.com' })).status, 404);
+  const made = await admin('POST', '/api/admin/password-reset', { email: 'Forgot@example.com' });
+  assert.equal(made.status, 200);
+  const fresh = client();
+  assert.equal((await fresh('POST', '/api/auth/reset', { token: made.json.token, password: 'short' })).status, 400);
+  assert.equal((await fresh('POST', '/api/auth/reset', { token: made.json.token, password: 'newpassword1' })).status, 200);
+  assert.equal((await u('GET', '/api/me')).json.user, null);
+  assert.equal((await client()('POST', '/api/auth/reset', { token: made.json.token, password: 'another12345' })).status, 400);
+  assert.equal((await client()('POST', '/api/auth/login', { email: 'forgot@example.com', password: 'oldpassword1' })).status, 401);
+  assert.equal((await client()('POST', '/api/auth/login', { email: 'forgot@example.com', password: 'newpassword1' })).status, 200);
+});

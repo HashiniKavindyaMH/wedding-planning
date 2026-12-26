@@ -72,7 +72,8 @@ function createApp(opts = {}) {
     amount: Number(opts.feeAmount != null ? opts.feeAmount : env('FEE_AMOUNT', '50')), currency: String(opts.feeCurrency || env('FEE_CURRENCY', 'USD')).toUpperCase(),
     days: Number(opts.membershipDays != null ? opts.membershipDays : env('MEMBERSHIP_DAYS', '365')),
     merchantId: env('PAYHERE_MERCHANT_ID', ''), merchantSecret: env('PAYHERE_MERCHANT_SECRET', ''), sandbox: env('PAYHERE_SANDBOX', '0') === '1',
-    publicUrl: env('PUBLIC_URL', '').replace(/\/+$/, ''), bank: env('BANK_DETAILS', '')
+    publicUrl: env('PUBLIC_URL', '').replace(/\/+$/, ''), bank: env('BANK_DETAILS', ''),
+    support: env('SUPPORT_CONTACT', '')
   };
   cfg.mode = opts.paymentMode || env('PAYMENT_MODE', cfg.merchantId ? 'payhere' : (process.env.NODE_ENV === 'production' ? 'manual' : 'demo'));
   if (!['payhere', 'manual', 'demo'].includes(cfg.mode)) throw new Error('PAYMENT_MODE must be payhere, manual or demo.');
@@ -311,6 +312,18 @@ function createApp(opts = {}) {
       startSession(res, row.id);
       return send(res, 200, { user: { name: row.name, email: row.email, role: row.role } });
     }
+    if (m === 'POST' && p === '/api/auth/reset') {
+      limit('reset:' + ip, 10, 3600000);
+      const b = await readJson(req);
+      const pw = str(b.password, 8, 200, 'Password');
+      const row = db.prepare('SELECT u.id, u.name, u.email, u.role FROM password_resets r JOIN users u ON u.id = r.user_id WHERE r.token_hash = ? AND r.expires > ?').get(sha(String(b.token || '')), now());
+      if (!row || row.role === 'admin') throw bad('This reset link has expired or was already used. Ask for a new one.');
+      db.prepare('UPDATE users SET pass_hash = ? WHERE id = ?').run(hashPassword(pw), row.id);
+      db.prepare('DELETE FROM password_resets WHERE user_id = ?').run(row.id);
+      db.prepare('DELETE FROM sessions WHERE user_id = ?').run(row.id);
+      startSession(res, row.id);
+      return send(res, 200, { user: { name: row.name, email: row.email, role: row.role } });
+    }
     if (m === 'POST' && p === '/api/auth/logout') {
       const tok = cookies(req).vsid; if (tok) db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(sha(tok));
       return send(res, 200, { ok: true }, { 'Set-Cookie': 'vsid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0' });
@@ -340,7 +353,7 @@ function createApp(opts = {}) {
       return send(res, old ? 200 : 201, { ok: true, updated: !!old });
     }
 
-    if (m === 'GET' && p === '/api/config') return send(res, 200, { fee: { amount: feeStr, currency: cfg.currency, days: cfg.days }, mode: cfg.mode, bank: cfg.bank });
+    if (m === 'GET' && p === '/api/config') return send(res, 200, { fee: { amount: feeStr, currency: cfg.currency, days: cfg.days }, mode: cfg.mode, bank: cfg.bank, support: cfg.support });
 
     if (m === 'POST' && (g = /^\/api\/vendors\/([\w-]{1,40})\/offer\/claim$/.exec(p))) {
       needRole(user, 'couple'); limit('claim:' + user.id, 30, 3600000);
@@ -424,6 +437,15 @@ function createApp(opts = {}) {
 
     if (p.startsWith('/api/admin/')) {
       needRole(user, 'admin');
+      if (m === 'POST' && p === '/api/admin/password-reset') {
+        const b = await readJson(req);
+        const target = db.prepare('SELECT id, name, role FROM users WHERE email = ?').get(String(b.email || '').trim().toLowerCase());
+        if (!target) throw new HttpError(404, 'No account uses that email.');
+        if (target.role === 'admin') throw bad('To change the admin password, edit ADMIN_PASSWORD in your hosting settings.');
+        const token = crypto.randomBytes(32).toString('hex');
+        db.prepare('INSERT OR REPLACE INTO password_resets (user_id, token_hash, expires) VALUES (?,?,?)').run(target.id, sha(token), now() + DAY);
+        return send(res, 200, { token, name: target.name, role: target.role });
+      }
       if (m === 'GET' && p === '/api/admin/overview') {
         const vs = db.prepare(LIST_SQL.replace('SELECT v.*,', 'SELECT v.*, (SELECT email FROM users WHERE id = v.user_id) email,') + " WHERE v.sample = 0 ORDER BY CASE v.status WHEN 'pending' THEN 0 ELSE 1 END, v.updated DESC").all();
         const rv = db.prepare('SELECT r.id, r.name, r.rating, r.text, r.created, v.n vendor FROM reviews r JOIN vendors v ON v.id = r.vendor_id WHERE r.sample = 0 ORDER BY r.created DESC LIMIT 50').all();

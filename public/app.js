@@ -290,6 +290,7 @@
     $('aNameF').hidden = !su; $('aRoleF').hidden = !su; $('aSubmit').textContent = su ? 'Create account' : 'Log in';
     $('aTitle').textContent = su ? 'Create your account' : 'Welcome back';
     $('aPass').setAttribute('autocomplete', su ? 'new-password' : 'current-password'); $('aErr').textContent = '';
+    $('aForgot').hidden = su; $('aForgotHelp').hidden = true;
   }
   function openAuth(mode, role) {
     setAuthMode(mode);
@@ -416,6 +417,37 @@
       }).join('') : '<div class="meta">No reviews yet.</div>';
     }, function (e) { $('admListings').textContent = e.message; });
   }
+
+  // ---------- password reset ----------
+  var resetToken = '';
+  function checkResetLink() {
+    var m = /^#reset=([a-f0-9]{64})$/.exec(location.hash); if (!m) return;
+    resetToken = m[1]; history.replaceState(null, '', location.pathname);
+    if ($('aDlg').open) $('aDlg').close();
+    $('rForm').reset(); $('rErr').textContent = ''; if (!$('rDlg').open) $('rDlg').showModal();
+  }
+  window.addEventListener('hashchange', checkResetLink);
+  $('rClose').addEventListener('click', function () { $('rDlg').close(); });
+  $('aForgot').addEventListener('click', function () {
+    var h = $('aForgotHelp');
+    h.textContent = 'Ask the website admin for a password reset link, and tell them the email you signed up with.' + (config.support ? ' Contact: ' + config.support : '');
+    h.hidden = false;
+  });
+  $('rForm').addEventListener('submit', function (e) {
+    e.preventDefault(); $('rErr').textContent = '';
+    if ($('rPass').value !== $('rPass2').value) { $('rErr').textContent = 'The two passwords do not match.'; return; }
+    $('rSubmit').disabled = true;
+    api('POST', '/api/auth/reset', { token: resetToken, password: $('rPass').value }).then(function (r) {
+      me = r.user; $('rForm').reset(); $('rDlg').close(); afterAuth();
+    }, function (x) { $('rErr').textContent = x.message; }).then(function () { $('rSubmit').disabled = false; });
+  });
+  $('resetMake').addEventListener('click', function () {
+    $('resetMsg').textContent = ''; $('resetOut').hidden = true;
+    api('POST', '/api/admin/password-reset', { email: $('resetEmail').value.trim() }).then(function (r) {
+      $('resetMsg').textContent = 'Link created for ' + r.name + ' (' + (r.role === 'vendor' ? 'business' : 'couple') + ').';
+      $('resetLink').value = location.origin + '/#reset=' + r.token; $('resetOut').hidden = false; $('resetLink').select();
+    }, function (x) { $('resetMsg').textContent = x.message; });
+  });
 
   // ---------- events ----------
   document.querySelector('.mainnav').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) showView(b.getAttribute('data-view')); });
@@ -585,6 +617,7 @@
   });
 
   setAuthMode('login');
+  checkResetLink();
   buildDistricts();
   renderMine();
   api('GET', '/api/config').then(function (c) { config = c; renderSub(); }, function () {});
