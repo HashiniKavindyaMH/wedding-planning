@@ -50,7 +50,31 @@ function openDb(dataDir) {
     );
     CREATE UNIQUE INDEX IF NOT EXISTS reviews_once ON reviews(vendor_id, user_id) WHERE user_id IS NOT NULL;
     CREATE INDEX IF NOT EXISTS reviews_vendor ON reviews(vendor_id);
+    CREATE TABLE IF NOT EXISTS payments (
+      id INTEGER PRIMARY KEY,
+      order_id TEXT NOT NULL UNIQUE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      amount TEXT NOT NULL, currency TEXT NOT NULL,
+      provider TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','paid','failed')),
+      provider_ref TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL, paid_at INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS payments_user ON payments(user_id);
+    CREATE TABLE IF NOT EXISTS offer_claims (
+      id INTEGER PRIMARY KEY,
+      vendor_id TEXT NOT NULL REFERENCES vendors(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      code TEXT NOT NULL UNIQUE, created INTEGER NOT NULL, redeemed INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS claims_once ON offer_claims(vendor_id, user_id);
   `);
+  // migrations for databases created by an earlier version
+  const addCol = (table, col, def) => {
+    if (!db.prepare('PRAGMA table_info(' + table + ')').all().some((c) => c.name === col)) db.exec('ALTER TABLE ' + table + ' ADD COLUMN ' + col + ' ' + def);
+  };
+  addCol('users', 'paid_until', 'INTEGER');
+  addCol('vendors', 'offer_title', "TEXT NOT NULL DEFAULT ''");
+  addCol('vendors', 'offer_text', "TEXT NOT NULL DEFAULT ''");
+  addCol('vendors', 'offer_until', "TEXT NOT NULL DEFAULT ''");
   return db;
 }
 module.exports = { openDb };

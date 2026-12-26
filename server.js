@@ -9,6 +9,7 @@ const CATEGORIES = ['hotel', 'planner', 'decor', 'west', 'trad', 'ceremony', 'ca
 const DISTRICTS = ['Colombo', 'Gampaha', 'Kalutara', 'Kandy', 'Galle', 'Matara', 'Jaffna', 'Negombo', 'Nuwara Eliya', 'Kurunegala', 'Anuradhapura', 'Batticaloa', 'Ratnapura', 'Badulla', 'Bentota', 'Hambantota', 'Trincomalee'];
 const SOCIAL_KEYS = ['fb', 'ig', 'tt', 'yt', 'web'];
 const MAX_PHOTOS = 8, MAX_PHOTO_BYTES = 600 * 1024, MAX_BODY = 6 * 1024 * 1024;
+const OFFER_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const SESSION_MS = 30 * 24 * 3600 * 1000;
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8' };
 
@@ -44,6 +45,7 @@ function checkPassword(pw, stored) {
   const a = crypto.scryptSync(pw, Buffer.from(s, 'hex'), 64), b = Buffer.from(h, 'hex');
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
+const md5 = (t) => crypto.createHash('md5').update(t).digest('hex');
 const sha = (t) => crypto.createHash('sha256').update(t).digest('hex');
 
 function imageFromDataUri(uri) {
@@ -65,12 +67,27 @@ function createApp(opts = {}) {
   const secureCookie = (opts.cookieSecure != null ? opts.cookieSecure : process.env.COOKIE_SECURE === '1');
   const trustProxy = opts.trustProxy != null ? opts.trustProxy : process.env.TRUST_PROXY === '1';
   const db = openDb(dataDir);
+  const env = (k, d) => (process.env[k] != null && process.env[k] !== '' ? process.env[k] : d);
+  const cfg = {
+    amount: Number(opts.feeAmount != null ? opts.feeAmount : env('FEE_AMOUNT', '50')), currency: String(opts.feeCurrency || env('FEE_CURRENCY', 'USD')).toUpperCase(),
+    days: Number(opts.membershipDays != null ? opts.membershipDays : env('MEMBERSHIP_DAYS', '365')),
+    merchantId: env('PAYHERE_MERCHANT_ID', ''), merchantSecret: env('PAYHERE_MERCHANT_SECRET', ''), sandbox: env('PAYHERE_SANDBOX', '0') === '1',
+    publicUrl: env('PUBLIC_URL', '').replace(/\/+$/, ''), bank: env('BANK_DETAILS', '')
+  };
+  cfg.mode = opts.paymentMode || env('PAYMENT_MODE', cfg.merchantId ? 'payhere' : (process.env.NODE_ENV === 'production' ? 'manual' : 'demo'));
+  if (!['payhere', 'manual', 'demo'].includes(cfg.mode)) throw new Error('PAYMENT_MODE must be payhere, manual or demo.');
+  if (!(cfg.amount > 0) || !(cfg.days > 0)) throw new Error('FEE_AMOUNT and MEMBERSHIP_DAYS must be positive numbers.');
+  if (cfg.mode === 'payhere' && (!cfg.merchantId || !cfg.merchantSecret || !cfg.publicUrl)) throw new Error('PAYMENT_MODE=payhere needs PAYHERE_MERCHANT_ID, PAYHERE_MERCHANT_SECRET and PUBLIC_URL.');
+  const feeStr = cfg.amount.toFixed(2);
+  const DAY = 86400000;
+  const dateStr = (ms) => (ms ? new Date(ms + 19800000).toISOString().slice(0, 10) : '');
   const uploads = path.join(dataDir, 'uploads');
   const now = () => Date.now();
 
   // ----- rate limiting (in memory, per process) -----
   const hits = new Map();
   function limit(key, max, windowMs) {
+    if (opts.noLimits) return;
     const t = now(), rec = hits.get(key);
     if (!rec || rec.reset < t) { hits.set(key, { n: 1, reset: t + windowMs }); return; }
     if (++rec.n > max) throw new HttpError(429, 'Too many attempts. Please wait a minute and try again.');
@@ -122,6 +139,14 @@ function createApp(opts = {}) {
       req.on('error', reject);
     });
   }
+  function readForm(req) {
+    return new Promise((resolve, reject) => {
+      let size = 0; const chunks = [];
+      req.on('data', (c) => { size += c.length; if (size > 20000) { reject(bad('Too large.')); req.destroy(); } else chunks.push(c); });
+      req.on('end', () => { const o = {}; for (const [k, v] of new URLSearchParams(Buffer.concat(chunks).toString('utf8'))) o[k] = v; resolve(o); });
+      req.on('error', reject);
+    });
+  }
   function cookies(req) {
     const out = {}; String(req.headers.cookie || '').split(';').forEach((p) => { const i = p.indexOf('='); if (i > 0) out[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); });
     return out;
@@ -146,17 +171,54 @@ function createApp(opts = {}) {
   // ----- vendor shaping -----
   const parse = (t, d) => { try { return JSON.parse(t); } catch (e) { return d; } };
   const photoUrl = (file) => '/uploads/' + file;
+  const PAID = '(SELECT paid_until FROM users WHERE id = v.user_id)';
+  const isPaid = (r) => !!(r.paid_until && r.paid_until > now());
+  const isLive = (r) => r.status === 'approved' && (!!r.sample || isPaid(r));
+  const offerOn = (r) => !r.sample && !!r.offer_title && (!r.offer_until || r.offer_until >= dateStr(now()));
   function summary(r) {
-    return { id: r.id, c: r.c, n: r.n, d: r.d, s: r.s, p: r.p, sample: !!r.sample, status: r.status, rating: r.rcount ? Math.round(r.ravg * 10) / 10 : 0, reviews: r.rcount || 0, cover: r.cover ? photoUrl(r.cover) : null, social: parse(r.social, {}) };
+    return { offer: offerOn(r) && isLive(r) ? { title: r.offer_title, until: r.offer_until || null } : null, id: r.id, c: r.c, n: r.n, d: r.d, s: r.s, p: r.p, sample: !!r.sample, status: r.status, rating: r.rcount ? Math.round(r.ravg * 10) / 10 : 0, reviews: r.rcount || 0, cover: r.cover ? photoUrl(r.cover) : null, social: parse(r.social, {}) };
   }
   const LIST_SQL = `SELECT v.*, (SELECT AVG(rating) FROM reviews WHERE vendor_id = v.id) ravg, (SELECT COUNT(*) FROM reviews WHERE vendor_id = v.id) rcount,
-    (SELECT file FROM photos WHERE vendor_id = v.id ORDER BY ord LIMIT 1) cover FROM vendors v`;
+    (SELECT file FROM photos WHERE vendor_id = v.id ORDER BY ord LIMIT 1) cover, ${PAID} paid_until FROM vendors v`;
+  function subscription(userId) {
+    const u = db.prepare('SELECT paid_until FROM users WHERE id = ?').get(userId), t = u && u.paid_until || 0;
+    return { paidUntil: dateStr(t), active: t > now(), daysLeft: t > now() ? Math.ceil((t - now()) / DAY) : 0 };
+  }
+  function extendUser(userId, days) {
+    const u = db.prepare('SELECT paid_until FROM users WHERE id = ?').get(userId);
+    const base = Math.max(now(), u && u.paid_until || 0);
+    db.prepare('UPDATE users SET paid_until = ? WHERE id = ?').run(base + days * DAY, userId);
+  }
+  function markPaid(orderId, ref) {
+    let row;
+    db.exec('BEGIN');
+    try {
+      row = db.prepare('SELECT * FROM payments WHERE order_id = ?').get(orderId);
+      if (row && row.status !== 'paid') {
+        db.prepare("UPDATE payments SET status = 'paid', paid_at = ?, provider_ref = ? WHERE id = ?").run(now(), String(ref || '').slice(0, 80), row.id);
+        extendUser(row.user_id, cfg.days);
+      }
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
+    return row;
+  }
   function detail(id, viewer) {
     const r = db.prepare(LIST_SQL + ' WHERE v.id = ?').get(id); if (!r) return null;
     const owner = viewer && r.user_id === viewer.id, admin = viewer && viewer.role === 'admin';
-    if (r.status !== 'approved' && !owner && !admin) return null;
+    if (!isLive(r) && !owner && !admin) return null;
     const out = summary(r);
+    out.live = isLive(r);
     Object.assign(out, { about: r.about, samples: r.samples, how: r.how, phones: parse(r.phones, []), wa: r.wa });
+    if (out.offer) {
+      const couple = viewer && viewer.role === 'couple', see = !!viewer;
+      out.offer.text = see ? r.offer_text : null; out.offer.locked = !viewer;
+      if (couple) { const c = db.prepare('SELECT code, redeemed FROM offer_claims WHERE vendor_id = ? AND user_id = ?').get(id, viewer.id); if (c) out.offer.claim = { code: c.code, redeemed: !!c.redeemed }; }
+    }
+    if (owner || admin) out.mine = { offerTitle: r.offer_title, offerText: r.offer_text, offerUntil: r.offer_until, paidUntil: dateStr(r.paid_until) };
+    if (owner) {
+      out.subscription = subscription(viewer.id);
+      out.claims = db.prepare('SELECT c.id, c.code, u.name, c.created, c.redeemed FROM offer_claims c JOIN users u ON u.id = c.user_id WHERE c.vendor_id = ? ORDER BY c.created DESC').all(id).map((x) => ({ id: x.id, code: x.code, name: x.name, created: x.created, redeemed: !!x.redeemed }));
+    }
     out.photos = db.prepare('SELECT id, file, caption FROM photos WHERE vendor_id = ? ORDER BY ord').all(id).map((p) => ({ id: p.id, url: photoUrl(p.file), caption: p.caption }));
     out.reviewList = db.prepare('SELECT id, name n, rating r, text t, created ts, sample FROM reviews WHERE vendor_id = ? ORDER BY sample ASC, created DESC').all(id).map((x) => ({ id: x.id, n: x.n, r: x.r, t: x.t, ts: x.ts, sample: !!x.sample }));
     return out;
@@ -175,7 +237,11 @@ function createApp(opts = {}) {
     const p = Number(b.p); if (!Number.isFinite(p) || p < 0 || p > 1e9) throw bad('Enter a starting price.');
     const soc = {}; const src = b.social && typeof b.social === 'object' ? b.social : {};
     for (const k of SOCIAL_KEYS) soc[k] = safeUrl(src[k]);
-    return { c, n: str(b.n, 2, 60, 'Business name'), d, s: optStr(b.s, 120, 'Summary'), p: Math.round(p), about: optStr(b.about, 900, 'About'), samples: optStr(b.samples, 900, 'Samples'), how: optStr(b.how, 900, 'How you work'), phones, wa, social: soc };
+    const offerTitle = optStr(b.offerTitle, 60, 'Offer title'), offerText = optStr(b.offerText, 300, 'Offer details'), offerUntil = String(b.offerUntil || '').trim();
+    if (offerUntil && (!/^\d{4}-\d{2}-\d{2}$/.test(offerUntil) || Number.isNaN(Date.parse(offerUntil)))) throw bad('The offer end date is not valid.');
+    if (offerUntil && offerUntil < dateStr(now())) throw bad('The offer end date has already passed.');
+    if (offerText && !offerTitle) throw bad('Add an offer title, or clear the offer details.');
+    return { offerTitle, offerText, offerUntil, c, n: str(b.n, 2, 60, 'Business name'), d, s: optStr(b.s, 120, 'Summary'), p: Math.round(p), about: optStr(b.about, 900, 'About'), samples: optStr(b.samples, 900, 'Samples'), how: optStr(b.how, 900, 'How you work'), phones, wa, social: soc };
   }
 
   function saveVendor(user, b) {
@@ -199,9 +265,9 @@ function createApp(opts = {}) {
       db.exec('BEGIN');
       const t = now();
       const status = !existing ? 'pending' : existing.status === 'rejected' ? 'pending' : existing.status;
-      const cols = [v.c, v.n, v.d, v.s, v.p, v.about, v.samples, v.how, JSON.stringify(v.phones), v.wa, JSON.stringify(v.social)];
-      if (existing) db.prepare('UPDATE vendors SET c=?, n=?, d=?, s=?, p=?, about=?, samples=?, how=?, phones=?, wa=?, social=?, status=?, updated=? WHERE id=?').run(...cols, status, t, id);
-      else db.prepare("INSERT INTO vendors (c, n, d, s, p, about, samples, how, phones, wa, social, id, user_id, status, created, updated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',?,?)").run(...cols, id, user.id, t, t);
+      const cols = [v.c, v.n, v.d, v.s, v.p, v.about, v.samples, v.how, JSON.stringify(v.phones), v.wa, JSON.stringify(v.social), v.offerTitle, v.offerText, v.offerUntil];
+      if (existing) db.prepare('UPDATE vendors SET c=?, n=?, d=?, s=?, p=?, about=?, samples=?, how=?, phones=?, wa=?, social=?, offer_title=?, offer_text=?, offer_until=?, status=?, updated=? WHERE id=?').run(...cols, status, t, id);
+      else db.prepare("INSERT INTO vendors (c, n, d, s, p, about, samples, how, phones, wa, social, offer_title, offer_text, offer_until, id, user_id, status, created, updated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',?,?)").run(...cols, id, user.id, t, t);
       for (const o of owned) if (!keep.has(o.id)) db.prepare('DELETE FROM photos WHERE id = ?').run(o.id);
       for (const x of plan) {
         if (x.isNew) db.prepare('INSERT INTO photos (id, vendor_id, file, caption, ord) VALUES (?,?,?,?,?)').run(x.id, id, x.file, x.caption, x.ord);
@@ -220,7 +286,8 @@ function createApp(opts = {}) {
   // ----- routes -----
   async function api(req, res, url) {
     const m = req.method, p = url.pathname, ip = ipOf(req);
-    if (m !== 'GET' && m !== 'HEAD') checkCsrf(req);
+    const NOTIFY = '/api/payments/payhere/notify';
+    if (m !== 'GET' && m !== 'HEAD' && p !== NOTIFY) checkCsrf(req);
     const user = userOf(req);
     let g;
 
@@ -251,7 +318,7 @@ function createApp(opts = {}) {
     if (m === 'GET' && p === '/api/me') return send(res, 200, { user: user ? { name: user.name, email: user.email, role: user.role } : null });
 
     if (m === 'GET' && p === '/api/vendors') {
-      const rows = db.prepare(LIST_SQL + " WHERE v.status = 'approved' ORDER BY v.sample ASC, v.created DESC LIMIT 1000").all();
+      const rows = db.prepare(LIST_SQL + ` WHERE v.status = 'approved' AND (v.sample = 1 OR ${PAID} > ?) ORDER BY v.sample ASC, v.created DESC LIMIT 1000`).all(now());
       return send(res, 200, { vendors: rows.map(summary) });
     }
     if (m === 'GET' && (g = /^\/api\/vendors\/([\w-]{1,40})$/.exec(p))) {
@@ -260,8 +327,8 @@ function createApp(opts = {}) {
     }
     if (m === 'POST' && (g = /^\/api\/vendors\/([\w-]{1,40})\/reviews$/.exec(p))) {
       need(user); limit('rev:' + user.id, 10, 3600000);
-      const v = db.prepare('SELECT id, user_id, sample, status FROM vendors WHERE id = ?').get(g[1]);
-      if (!v || v.status !== 'approved') throw new HttpError(404, 'Vendor not found.');
+      const v = db.prepare('SELECT v.id, v.user_id, v.sample, v.status, ' + PAID + ' paid_until FROM vendors v WHERE v.id = ?').get(g[1]);
+      if (!v || !isLive(v)) throw new HttpError(404, 'Vendor not found.');
       if (v.sample) throw bad('This is a sample listing and cannot be reviewed.');
       if (v.user_id === user.id) throw bad('You cannot review your own business.');
       const b = await readJson(req); const rating = Number(b.rating);
@@ -271,6 +338,77 @@ function createApp(opts = {}) {
       if (old) db.prepare('UPDATE reviews SET rating = ?, text = ?, name = ?, created = ? WHERE id = ?').run(rating, text, user.name, now(), old.id);
       else db.prepare('INSERT INTO reviews (vendor_id, user_id, name, rating, text, created) VALUES (?,?,?,?,?,?)').run(v.id, user.id, user.name, rating, text, now());
       return send(res, old ? 200 : 201, { ok: true, updated: !!old });
+    }
+
+    if (m === 'GET' && p === '/api/config') return send(res, 200, { fee: { amount: feeStr, currency: cfg.currency, days: cfg.days }, mode: cfg.mode, bank: cfg.bank });
+
+    if (m === 'POST' && (g = /^\/api\/vendors\/([\w-]{1,40})\/offer\/claim$/.exec(p))) {
+      needRole(user, 'couple'); limit('claim:' + user.id, 30, 3600000);
+      const v = db.prepare('SELECT v.*, ' + PAID + ' paid_until FROM vendors v WHERE v.id = ?').get(g[1]);
+      if (!v || !isLive(v) || !offerOn(v)) throw new HttpError(404, 'This offer is not available.');
+      let c = db.prepare('SELECT code, redeemed FROM offer_claims WHERE vendor_id = ? AND user_id = ?').get(v.id, user.id);
+      if (!c) {
+        for (let i = 0; i < 10 && !c; i++) {
+          let code = 'VIV-'; for (let k = 0; k < 6; k++) code += OFFER_ALPHABET[crypto.randomInt(OFFER_ALPHABET.length)];
+          try { db.prepare('INSERT INTO offer_claims (vendor_id, user_id, code, created) VALUES (?,?,?,?)').run(v.id, user.id, code, now()); c = { code, redeemed: 0 }; } catch (e) { /* code clash: try again */ }
+        }
+        if (!c) throw new HttpError(500, 'Could not create a code. Please try again.');
+      }
+      return send(res, 200, { code: c.code, redeemed: !!c.redeemed });
+    }
+    if (m === 'GET' && p === '/api/my/claims') {
+      needRole(user, 'couple');
+      const rows = db.prepare('SELECT c.code, c.redeemed, c.created, v.id vid, v.n, v.offer_title, v.offer_until FROM offer_claims c JOIN vendors v ON v.id = c.vendor_id WHERE c.user_id = ? ORDER BY c.created DESC').all(user.id);
+      return send(res, 200, { claims: rows.map((x) => ({ vendorId: x.vid, vendor: x.n, offer: x.offer_title, until: x.offer_until || null, code: x.code, redeemed: !!x.redeemed })) });
+    }
+    if (m === 'POST' && p === '/api/my/offer/redeem') {
+      needRole(user, 'vendor'); limit('redeem:' + user.id, 60, 3600000);
+      const b = await readJson(req); const code = String(b.code || '').trim().toUpperCase();
+      const c = db.prepare('SELECT c.id, c.redeemed, u.name FROM offer_claims c JOIN vendors v ON v.id = c.vendor_id JOIN users u ON u.id = c.user_id WHERE c.code = ? AND v.user_id = ?').get(code, user.id);
+      if (!c) throw new HttpError(404, 'That code was not found for your business.');
+      if (c.redeemed) throw bad('That code has already been used.');
+      db.prepare('UPDATE offer_claims SET redeemed = 1 WHERE id = ?').run(c.id);
+      return send(res, 200, { ok: true, name: c.name });
+    }
+
+    if (m === 'GET' && p === '/api/my/subscription') { needRole(user, 'vendor'); return send(res, 200, subscription(user.id)); }
+    if (m === 'POST' && p === '/api/my/subscription/checkout') {
+      needRole(user, 'vendor'); limit('pay:' + user.id, 20, 3600000);
+      const orderId = 'VIV' + crypto.randomBytes(8).toString('hex').toUpperCase();
+      db.prepare('INSERT INTO payments (order_id, user_id, amount, currency, provider, created) VALUES (?,?,?,?,?,?)').run(orderId, user.id, feeStr, cfg.currency, cfg.mode, now());
+      if (cfg.mode === 'payhere') {
+        const hash = md5(cfg.merchantId + orderId + feeStr + cfg.currency + md5(cfg.merchantSecret).toUpperCase()).toUpperCase();
+        return send(res, 200, { mode: 'payhere', orderId, action: cfg.sandbox ? 'https://sandbox.payhere.lk/pay/checkout' : 'https://www.payhere.lk/pay/checkout', fields: {
+          merchant_id: cfg.merchantId, return_url: cfg.publicUrl + '/?paid=1', cancel_url: cfg.publicUrl + '/?paid=0', notify_url: cfg.publicUrl + '/api/payments/payhere/notify',
+          order_id: orderId, items: 'Vivaha yearly membership', currency: cfg.currency, amount: feeStr, first_name: user.name.slice(0, 40), last_name: '-', email: user.email,
+          phone: '0000000000', address: 'Sri Lanka', city: 'Colombo', country: 'Sri Lanka', hash } });
+      }
+      if (cfg.mode === 'manual') return send(res, 200, { mode: 'manual', orderId, reference: orderId, bank: cfg.bank });
+      return send(res, 200, { mode: 'demo', orderId });
+    }
+    if (m === 'POST' && p === '/api/my/subscription/demo-pay') {
+      needRole(user, 'vendor');
+      if (cfg.mode !== 'demo') throw new HttpError(403, 'Demo payments are turned off.');
+      const b = await readJson(req);
+      const row = db.prepare('SELECT * FROM payments WHERE order_id = ? AND user_id = ? AND provider = ?').get(String(b.orderId || ''), user.id, 'demo');
+      if (!row) throw new HttpError(404, 'Payment not found.');
+      markPaid(row.order_id, 'demo');
+      return send(res, 200, subscription(user.id));
+    }
+    if (m === 'POST' && p === NOTIFY) {
+      if (cfg.mode !== 'payhere') throw new HttpError(404, 'Not found.');
+      const f = await readForm(req);
+      const given = String(f.md5sig || '').toUpperCase();
+      const want = md5(String(f.merchant_id || '') + String(f.order_id || '') + String(f.payhere_amount || '') + String(f.payhere_currency || '') + String(f.status_code || '') + md5(cfg.merchantSecret).toUpperCase()).toUpperCase();
+      const a = Buffer.from(given), w = Buffer.from(want);
+      if (a.length !== w.length || !crypto.timingSafeEqual(a, w) || f.merchant_id !== cfg.merchantId) throw bad('Bad signature.');
+      const row = db.prepare("SELECT * FROM payments WHERE order_id = ? AND provider = 'payhere'").get(String(f.order_id || ''));
+      if (!row) throw new HttpError(404, 'Unknown order.');
+      if (String(f.status_code) === '2') {
+        if (Number(f.payhere_amount) !== Number(row.amount) || String(f.payhere_currency).toUpperCase() !== row.currency) throw bad('Amount or currency does not match.');
+        markPaid(row.order_id, f.payment_id);
+      } else if (Number(f.status_code) < 0 && row.status === 'pending') db.prepare("UPDATE payments SET status = 'failed' WHERE id = ?").run(row.id);
+      return send(res, 200, 'OK');
     }
 
     if (p === '/api/my/vendor') {
@@ -289,13 +427,26 @@ function createApp(opts = {}) {
       if (m === 'GET' && p === '/api/admin/overview') {
         const vs = db.prepare(LIST_SQL.replace('SELECT v.*,', 'SELECT v.*, (SELECT email FROM users WHERE id = v.user_id) email,') + " WHERE v.sample = 0 ORDER BY CASE v.status WHEN 'pending' THEN 0 ELSE 1 END, v.updated DESC").all();
         const rv = db.prepare('SELECT r.id, r.name, r.rating, r.text, r.created, v.n vendor FROM reviews r JOIN vendors v ON v.id = r.vendor_id WHERE r.sample = 0 ORDER BY r.created DESC LIMIT 50').all();
-        return send(res, 200, { vendors: vs.map((r) => Object.assign(summary(r), { email: r.email })), reviews: rv });
+        const pays = db.prepare('SELECT p.order_id, p.amount, p.currency, p.provider, p.status, p.created, u.email FROM payments p JOIN users u ON u.id = p.user_id ORDER BY p.created DESC LIMIT 50').all();
+        return send(res, 200, { vendors: vs.map((r) => Object.assign(summary(r), { email: r.email, paid: isPaid(r), paidUntil: dateStr(r.paid_until) })), reviews: rv, payments: pays, mode: cfg.mode });
       }
       if (m === 'POST' && (g = /^\/api\/admin\/vendors\/([\w-]{1,40})\/status$/.exec(p))) {
         const b = await readJson(req); if (!['pending', 'approved', 'rejected'].includes(b.status)) throw bad('Invalid status.');
         const r = db.prepare('UPDATE vendors SET status = ? WHERE id = ? AND sample = 0').run(b.status, g[1]);
         if (!r.changes) throw new HttpError(404, 'Vendor not found.');
         return send(res, 200, { ok: true });
+      }
+      if (m === 'POST' && (g = /^\/api\/admin\/vendors\/([\w-]{1,40})\/subscription$/.exec(p))) {
+        const b = await readJson(req); const days = Number(b.days);
+        if (!Number.isInteger(days) || days < 0 || days > 3650) throw bad('Days must be a whole number from 0 to 3650.');
+        const v = db.prepare('SELECT user_id FROM vendors WHERE id = ? AND sample = 0').get(g[1]);
+        if (!v) throw new HttpError(404, 'Vendor not found.');
+        if (days === 0) db.prepare('UPDATE users SET paid_until = ? WHERE id = ?').run(now(), v.user_id);
+        else {
+          extendUser(v.user_id, days);
+          db.prepare("INSERT INTO payments (order_id, user_id, amount, currency, provider, status, provider_ref, created, paid_at) VALUES (?,?,?,?,'admin','paid','',?,?)").run('ADM' + crypto.randomBytes(8).toString('hex').toUpperCase(), v.user_id, feeStr, cfg.currency, now(), now());
+        }
+        return send(res, 200, subscription(v.user_id));
       }
       if (m === 'DELETE' && (g = /^\/api\/admin\/vendors\/([\w-]{1,40})$/.exec(p))) {
         removeFiles(g[1]); db.prepare('DELETE FROM vendors WHERE id = ? AND sample = 0').run(g[1]); return send(res, 200, { ok: true });
@@ -307,8 +458,9 @@ function createApp(opts = {}) {
     throw new HttpError(404, 'Not found.');
   }
 
+  const payOrigin = cfg.mode === 'payhere' ? (cfg.sandbox ? ' https://sandbox.payhere.lk' : ' https://www.payhere.lk') : '';
   const SEC = {
-    'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" + payOrigin,
     'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()'
   };
   function serveFile(res, file, cache) {
@@ -338,13 +490,16 @@ function createApp(opts = {}) {
     }
   });
   server.requestTimeout = 30000;
-  return { server, db };
+  return { server, db, cfg };
 }
 
 module.exports = { createApp };
 
 if (require.main === module) {
   const port = Number(process.env.PORT) || 3000;
-  const { server } = createApp();
-  server.listen(port, () => console.log('Vivaha is running on http://localhost:' + port));
+  const { server, cfg } = createApp();
+  server.listen(port, () => {
+    console.log('Vivaha is running on http://localhost:' + port);
+    console.log('Yearly fee: ' + cfg.currency + ' ' + cfg.amount.toFixed(2) + ' for ' + cfg.days + ' days. Payment mode: ' + cfg.mode + (cfg.mode === 'demo' ? ' (no real money is taken; for testing only)' : ''));
+  });
 }

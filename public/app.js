@@ -2,7 +2,7 @@
 (function () {
   var ICONS = {"hotel": "<rect x=\"22\" y=\"22\" width=\"56\" height=\"34\" rx=\"2\"/><path d=\"M14 56h72M38 56V40a12 12 0 0 1 24 0v16M30 30h6M64 30h6M50 14v8\"/><path d=\"M84 56c0-12 2-20 8-26M92 30c-6-1-10 0-12 4M92 30c4-3 8-3 11 0\"/>", "planner": "<rect x=\"26\" y=\"12\" width=\"48\" height=\"44\" rx=\"4\"/><path d=\"M26 24h48M38 8v8M62 8v8M36 34h8M48 34h8M60 34h4M36 44h8M48 44h8\"/><path d=\"M60 46l4 4 8-9\" />", "decor": "<path d=\"M24 58V30a26 26 0 0 1 52 0v28\"/><circle cx=\"24\" cy=\"30\" r=\"4\"/><circle cx=\"32\" cy=\"16\" r=\"4\"/><circle cx=\"50\" cy=\"8\" r=\"4\"/><circle cx=\"68\" cy=\"16\" r=\"4\"/><circle cx=\"76\" cy=\"30\" r=\"4\"/><path d=\"M14 58h72\"/>", "west": "<path d=\"M42 6l8 8 8-8 4 14-8 8 14 30H24l14-30-8-8z\"/><path d=\"M36 58h28\"/>", "trad": "<path d=\"M34 8c0 14 6 18 16 22 10-4 16-8 16-22\"/><path d=\"M50 30c-6 6-8 14-6 28M50 30c8 8 14 14 24 20M50 30c-4 10-2 18 2 28\"/><path d=\"M26 58h48\"/>", "ceremony": "<path d=\"M30 34h40c-2 14-10 22-20 22s-18-8-20-22z\"/><path d=\"M70 34c8-2 12 2 14 6M50 34c-8-6-6-14 0-22 6 8 8 16 0 22z\"/><path d=\"M38 60h24\"/>", "cake": "<rect x=\"34\" y=\"14\" width=\"32\" height=\"12\" rx=\"2\"/><rect x=\"24\" y=\"26\" width=\"52\" height=\"14\" rx=\"2\"/><rect x=\"14\" y=\"40\" width=\"72\" height=\"16\" rx=\"2\"/><path d=\"M50 14V6M46 8h8M14 56h72\"/>", "cards": "<rect x=\"16\" y=\"14\" width=\"68\" height=\"42\" rx=\"3\"/><path d=\"M16 16l34 24 34-24M16 54l24-20M84 54L60 34\"/>", "photo": "<rect x=\"14\" y=\"18\" width=\"72\" height=\"40\" rx=\"5\"/><circle cx=\"50\" cy=\"38\" r=\"12\"/><circle cx=\"50\" cy=\"38\" r=\"5\"/><path d=\"M34 18l4-8h24l4 8M74 26h6\"/>", "music": "<path d=\"M40 48V14l36-8v34\"/><circle cx=\"32\" cy=\"50\" r=\"8\"/><circle cx=\"68\" cy=\"42\" r=\"8\"/><path d=\"M40 24l36-8\"/>", "catering": "<path d=\"M18 46a32 28 0 0 1 64 0z\"/><path d=\"M12 52h76M50 14v4M14 58h72\"/>", "beauty": "<ellipse cx=\"50\" cy=\"26\" rx=\"20\" ry=\"18\"/><path d=\"M50 44v14M38 58h24M38 20c4 4 20 4 24 0\"/><path d=\"M80 12l2 5 5 2-5 2-2 5-2-5-5-2 5-2z\"/>", "cars": "<path d=\"M10 44l6-12c2-4 5-6 9-6h50c4 0 7 2 9 6l6 12v8H10z\"/><circle cx=\"28\" cy=\"52\" r=\"6\"/><circle cx=\"72\" cy=\"52\" r=\"6\"/><path d=\"M26 32h48M50 26v6\"/>", "extras": "<rect x=\"22\" y=\"28\" width=\"56\" height=\"30\" rx=\"2\"/><path d=\"M18 28h64v-8H18zM50 20v38M50 20c-8-14-20-8-14 0M50 20c8-14 20-8 14 0\"/>", "shop": "<path d=\"M22 22h56l4 34H18z\"/><path d=\"M36 30c0-14 28-14 28 0\"/>"};
   var CATS = [
-    { id: 'all', label: 'All' },
+    { id: 'all', label: '\u2190 All categories' },
     { id: 'hotel', label: 'Hotels & venues' },
     { id: 'planner', label: 'Planners' },
     { id: 'decor', label: 'Decoration' },
@@ -25,7 +25,7 @@
   var SOCIAL = [['fb', 'Facebook'], ['ig', 'Instagram'], ['tt', 'TikTok'], ['yt', 'YouTube'], ['web', 'Website']];
   var MAX_PHOTOS = 8;
 
-  var V = [], me = null, details = {};
+  var reopenId = null, V = [], me = null, details = {}, config = { fee: { amount: '50.00', currency: 'USD', days: 365 }, mode: 'demo', bank: '' }, mySub = null, myClaims = [];
   var openId = null, myVendor = null, formPhotos = [], delArmed = false, authMode = 'login';
 
   var store = {
@@ -34,7 +34,7 @@
   };
   var favs = store.get('vivaha-favs', []).map(function (x) { x = String(x); return /^\d+$/.test(x) ? 's' + x : x; });
   var profile = store.get('vivaha-profile', { names: '', date: '', guests: '', budget: '' });
-  var state = { cat: 'all', q: '', district: 'all', sort: 'rating' };
+  var state = { cat: 'all', q: '', district: 'all', sort: 'rating', offers: false };
 
   function $(id) { return document.getElementById(id); }
   function lkr(n) { return 'LKR ' + Number(n).toLocaleString('en-US'); }
@@ -86,6 +86,7 @@
     var list = V.filter(function (v) {
       if (state.cat !== 'all' && v.c !== state.cat) return false;
       if (state.district !== 'all' && v.d !== state.district) return false;
+      if (state.offers && !v.offer) return false;
       if (q && (v.n + ' ' + v.s + ' ' + v.d + ' ' + CAT_LABEL[v.c]).toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
@@ -111,7 +112,22 @@
     return out;
   }
 
+  function isFront() { return state.cat === 'all' && !state.q.trim() && !state.offers && state.district === 'all'; }
+  var SCENES = {"hotel": {"a": "#1B4E6B", "b": "#3E9BB5", "s": "<circle cx=\"128\" cy=\"22\" r=\"10\" fill=\"#FFE4A3\"/><rect x=\"0\" y=\"70\" width=\"160\" height=\"30\" fill=\"#0F3A52\" opacity=\".55\"/><path d=\"M0 74c14-5 28 5 42 0s28 5 42 0 28 5 42 0 22 4 34 0V90H0z\" fill=\"#7CC4D6\" opacity=\".6\"/><rect x=\"34\" y=\"30\" width=\"72\" height=\"42\" fill=\"#F7EEDC\"/><path d=\"M28 30l42-16 42 16z\" fill=\"#E9D3A6\"/><g fill=\"#1B4E6B\"><rect x=\"42\" y=\"40\" width=\"9\" height=\"14\" rx=\"4.5\"/><rect x=\"58\" y=\"40\" width=\"9\" height=\"14\" rx=\"4.5\"/><rect x=\"74\" y=\"40\" width=\"9\" height=\"14\" rx=\"4.5\"/><rect x=\"90\" y=\"40\" width=\"9\" height=\"14\" rx=\"4.5\"/></g><rect x=\"62\" y=\"56\" width=\"16\" height=\"16\" rx=\"8\" fill=\"#B9843A\"/><path d=\"M122 72c0-18 2-26 10-34M132 38c-8-2-13 0-16 6M132 38c6-4 11-3 15 2M132 38c3-8 8-10 14-8\" stroke=\"#2E7D4F\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>"}, "planner": {"a": "#6A2A5E", "b": "#B8588E", "s": "<rect x=\"36\" y=\"14\" width=\"88\" height=\"68\" rx=\"8\" fill=\"#FFF8EE\"/><rect x=\"36\" y=\"14\" width=\"88\" height=\"16\" rx=\"8\" fill=\"#E9A43A\"/><g fill=\"#6A2A5E\"><rect x=\"52\" y=\"8\" width=\"5\" height=\"14\" rx=\"2.5\"/><rect x=\"103\" y=\"8\" width=\"5\" height=\"14\" rx=\"2.5\"/></g><g stroke=\"#6A2A5E\" stroke-width=\"3\" stroke-linecap=\"round\" fill=\"none\"><path d=\"M48 44l5 5 9-10\"/><path d=\"M48 62l5 5 9-10\"/></g><g stroke=\"#C9B7C4\" stroke-width=\"4\" stroke-linecap=\"round\"><path d=\"M72 44h38M72 62h30\"/></g><circle cx=\"116\" cy=\"70\" r=\"13\" fill=\"none\" stroke=\"#FFD27A\" stroke-width=\"5\"/><path d=\"M110 58l6-8 6 8z\" fill=\"#fff\"/>"}, "decor": {"a": "#4B2A6B", "b": "#D07BA8", "s": "<path d=\"M30 90V40a50 50 0 0 1 100 0v50\" fill=\"none\" stroke=\"#F4E3C0\" stroke-width=\"5\"/><g><circle cx=\"30\" cy=\"44\" r=\"8\" fill=\"#FF9EB5\"/><circle cx=\"34\" cy=\"26\" r=\"9\" fill=\"#FFD27A\"/><circle cx=\"48\" cy=\"12\" r=\"8\" fill=\"#fff\"/><circle cx=\"80\" cy=\"-1\" r=\"9\" fill=\"#FF9EB5\"/><circle cx=\"112\" cy=\"12\" r=\"8\" fill=\"#FFD27A\"/><circle cx=\"126\" cy=\"26\" r=\"9\" fill=\"#fff\"/><circle cx=\"130\" cy=\"44\" r=\"8\" fill=\"#FF9EB5\"/></g><g fill=\"#3D9A68\"><ellipse cx=\"22\" cy=\"36\" rx=\"8\" ry=\"3.5\" transform=\"rotate(-40 22 36)\"/><ellipse cx=\"138\" cy=\"36\" rx=\"8\" ry=\"3.5\" transform=\"rotate(40 138 36)\"/><ellipse cx=\"58\" cy=\"6\" rx=\"8\" ry=\"3.5\" transform=\"rotate(-20 58 6)\"/><ellipse cx=\"102\" cy=\"6\" rx=\"8\" ry=\"3.5\" transform=\"rotate(20 102 6)\"/></g><path d=\"M30 40c12 8 12 30 0 50M130 40c-12 8-12 30 0 50\" fill=\"#fff\" opacity=\".35\"/><circle cx=\"80\" cy=\"70\" r=\"2\" fill=\"#FFE4A3\"/><circle cx=\"70\" cy=\"62\" r=\"1.6\" fill=\"#FFE4A3\"/><circle cx=\"90\" cy=\"64\" r=\"1.6\" fill=\"#FFE4A3\"/>"}, "west": {"a": "#23304F", "b": "#5C77A8", "s": "<path d=\"M52 22l8-8 8 8-3 4h12l-3-4 8-8 8 8-2 4c8 10 10 22 8 36l12 24H38l12-24c-2-14 0-26 8-36z\" fill=\"#FFFFFF\"/><path d=\"M54 64c14 6 38 6 52 0\" stroke=\"#D9DEEA\" stroke-width=\"2\" fill=\"none\"/><path d=\"M62 30h36\" stroke=\"#D9DEEA\" stroke-width=\"2\"/><g fill=\"#FFD27A\"><circle cx=\"80\" cy=\"46\" r=\"2.5\"/></g><path d=\"M120 40l14-6 14 6v44h-28z\" fill=\"#10172C\"/><path d=\"M134 34l-6 18 6 8 6-8z\" fill=\"#F4F6FB\"/><path d=\"M134 44l-3 5 3 3 3-3z\" fill=\"#C0392B\"/>"}, "trad": {"a": "#8E1F2E", "b": "#E0803A", "s": "<path d=\"M80 12c-10 0-16 8-16 16s6 12 16 12 16-4 16-12-6-16-16-16z\" fill=\"#F2C9A0\"/><path d=\"M62 22c4-12 32-12 36 0-8-4-28-4-36 0z\" fill=\"#3B1F1A\"/><circle cx=\"80\" cy=\"25\" r=\"1.8\" fill=\"#B3262E\"/><path d=\"M62 40l18 6 20-6 14 50H48z\" fill=\"#FFD27A\"/><g stroke=\"#B3262E\" stroke-width=\"3\" fill=\"none\"><path d=\"M68 48l-10 40M78 50l-6 40M90 50l4 40M100 46l10 44\"/></g><path d=\"M62 40c20 12 40 16 54 14\" stroke=\"#fff\" stroke-width=\"5\" fill=\"none\" opacity=\".8\"/><circle cx=\"28\" cy=\"30\" r=\"6\" fill=\"#FFE4A3\"/><circle cx=\"132\" cy=\"22\" r=\"4\" fill=\"#FFE4A3\"/>"}, "ceremony": {"a": "#7A3E12", "b": "#E7A33C", "s": "<path d=\"M30 40l50-24 50 24z\" fill=\"#F4E3C0\"/><path d=\"M36 40h88\" stroke=\"#B9843A\" stroke-width=\"4\"/><g fill=\"#F4E3C0\"><rect x=\"40\" y=\"42\" width=\"6\" height=\"40\"/><rect x=\"114\" y=\"42\" width=\"6\" height=\"40\"/></g><rect x=\"30\" y=\"82\" width=\"100\" height=\"6\" rx=\"2\" fill=\"#B9843A\"/><path d=\"M48 44c8 10 24 10 32 0 8 10 24 10 32 0\" stroke=\"#FF9EB5\" stroke-width=\"4\" fill=\"none\"/><g><path d=\"M72 82c0-10 4-14 8-18 4 4 8 8 8 18z\" fill=\"#FFE08A\"/><path d=\"M80 66c-2 4-3 8-1 12 3-2 4-6 1-12z\" fill=\"#FF8A3D\"/></g><g fill=\"#FFE4A3\"><circle cx=\"50\" cy=\"60\" r=\"2\"/><circle cx=\"110\" cy=\"58\" r=\"2\"/></g>"}, "cake": {"a": "#C45B7C", "b": "#F4A7B9", "s": "<ellipse cx=\"80\" cy=\"84\" rx=\"56\" ry=\"6\" fill=\"#7C2B45\" opacity=\".35\"/><rect x=\"42\" y=\"58\" width=\"76\" height=\"24\" rx=\"5\" fill=\"#FFF3E6\"/><rect x=\"54\" y=\"38\" width=\"52\" height=\"22\" rx=\"5\" fill=\"#FFE0EA\"/><rect x=\"66\" y=\"22\" width=\"28\" height=\"18\" rx=\"5\" fill=\"#FFF3E6\"/><path d=\"M42 66c8 6 12-2 19 4s12-2 19 4 12-2 19 4 12-2 19-2\" stroke=\"#F39AB3\" stroke-width=\"4\" fill=\"none\"/><path d=\"M54 46c8 6 14-2 20 3s14-2 20 3 8-2 12-2\" stroke=\"#F39AB3\" stroke-width=\"3\" fill=\"none\"/><path d=\"M80 22v-6\" stroke=\"#B9843A\" stroke-width=\"2\"/><path d=\"M80 5c4 4 4 9 0 11-4-2-4-7 0-11z\" fill=\"#FF8A3D\"/><path d=\"M76 12c-6-6-14 0-4 7l4 3 4-3c10-7 2-13-4-7z\" transform=\"translate(4 -22) scale(.6)\" fill=\"#E23D5E\" opacity=\"0\"/><circle cx=\"52\" cy=\"56\" r=\"3.5\" fill=\"#E23D5E\"/><circle cx=\"108\" cy=\"56\" r=\"3.5\" fill=\"#E23D5E\"/><path d=\"M80 66l-4-4a3 3 0 0 1 4-4 3 3 0 0 1 4 4z\" fill=\"#E23D5E\"/>"}, "cards": {"a": "#2B4E3E", "b": "#6BAF8D", "s": "<rect x=\"30\" y=\"26\" width=\"70\" height=\"46\" rx=\"4\" fill=\"#FFF8EE\" transform=\"rotate(-8 65 49)\"/><rect x=\"54\" y=\"30\" width=\"76\" height=\"50\" rx=\"4\" fill=\"#F4E3C0\"/><path d=\"M54 32l38 26 38-26\" stroke=\"#B9843A\" stroke-width=\"3\" fill=\"none\"/><path d=\"M54 78l28-22M130 78L102 56\" stroke=\"#D5BC8A\" stroke-width=\"2.5\"/><circle cx=\"92\" cy=\"58\" r=\"10\" fill=\"#B3262E\"/><path d=\"M92 64l-5-5a3 3 0 0 1 5-3 3 3 0 0 1 5 3z\" fill=\"#FFE4A3\"/><g fill=\"#fff\" opacity=\".7\"><circle cx=\"30\" cy=\"20\" r=\"2\"/><circle cx=\"136\" cy=\"18\" r=\"2.5\"/></g>"}, "photo": {"a": "#2A2D4A", "b": "#7A6BC4", "s": "<rect x=\"30\" y=\"30\" width=\"100\" height=\"52\" rx=\"9\" fill=\"#20233B\"/><path d=\"M52 30l6-10h44l6 10z\" fill=\"#3A3E66\"/><circle cx=\"80\" cy=\"56\" r=\"20\" fill=\"#3A3E66\"/><circle cx=\"80\" cy=\"56\" r=\"15\" fill=\"#10121F\"/><circle cx=\"80\" cy=\"56\" r=\"9\" fill=\"#5C6BC4\"/><circle cx=\"75\" cy=\"51\" r=\"3\" fill=\"#fff\" opacity=\".85\"/><circle cx=\"116\" cy=\"40\" r=\"3.5\" fill=\"#FFD27A\"/><rect x=\"36\" y=\"36\" width=\"14\" height=\"6\" rx=\"2\" fill=\"#E9A43A\"/><g fill=\"#FFE4A3\"><path d=\"M20 16l2 5 5 2-5 2-2 5-2-5-5-2 5-2z\"/><path d=\"M140 20l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z\"/></g>"}, "music": {"a": "#14323F", "b": "#2F8F9D", "s": "<circle cx=\"80\" cy=\"52\" r=\"34\" fill=\"#10202A\"/><circle cx=\"80\" cy=\"52\" r=\"26\" fill=\"none\" stroke=\"#2F8F9D\" stroke-width=\"1.5\"/><circle cx=\"80\" cy=\"52\" r=\"19\" fill=\"none\" stroke=\"#2F8F9D\" stroke-width=\"1.5\"/><circle cx=\"80\" cy=\"52\" r=\"11\" fill=\"#FF8A3D\"/><circle cx=\"80\" cy=\"52\" r=\"2.5\" fill=\"#10202A\"/><path d=\"M58 30a34 34 0 0 1 22-8\" stroke=\"#fff\" stroke-width=\"3\" fill=\"none\" opacity=\".5\" stroke-linecap=\"round\"/><g fill=\"#FFE4A3\"><circle cx=\"128\" cy=\"62\" r=\"5\"/><circle cx=\"144\" cy=\"56\" r=\"5\"/></g><path d=\"M133 62V34l16-4v26\" stroke=\"#FFE4A3\" stroke-width=\"3\" fill=\"none\"/><path d=\"M24 28c4-6 8-6 10 0\" stroke=\"#fff\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\" opacity=\".6\"/>"}, "catering": {"a": "#7A3A12", "b": "#E8873A", "s": "<ellipse cx=\"80\" cy=\"76\" rx=\"56\" ry=\"8\" fill=\"#5A2A0C\" opacity=\".4\"/><path d=\"M30 72a50 40 0 0 1 100 0z\" fill=\"#E8E8EE\"/><path d=\"M30 72a50 40 0 0 1 100 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\"/><circle cx=\"80\" cy=\"30\" r=\"5\" fill=\"#E8E8EE\"/><rect x=\"24\" y=\"72\" width=\"112\" height=\"6\" rx=\"3\" fill=\"#C9C9D6\"/><path d=\"M60 22c-4-6 4-8 0-14M80 18c-4-6 4-8 0-14M100 22c-4-6 4-8 0-14\" stroke=\"#fff\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\" opacity=\".7\"/><path d=\"M50 56c10-14 40-18 60 0\" stroke=\"#fff\" stroke-width=\"3\" fill=\"none\" opacity=\".6\"/>"}, "beauty": {"a": "#7A2A55", "b": "#E58BB8", "s": "<ellipse cx=\"68\" cy=\"46\" rx=\"26\" ry=\"32\" fill=\"#FFE9F1\" stroke=\"#E9C46A\" stroke-width=\"5\"/><ellipse cx=\"68\" cy=\"46\" rx=\"20\" ry=\"26\" fill=\"#D9ECF6\"/><path d=\"M54 34c6-10 18-12 26-6\" stroke=\"#fff\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\" opacity=\".8\"/><rect x=\"62\" y=\"78\" width=\"12\" height=\"10\" rx=\"2\" fill=\"#E9C46A\"/><rect x=\"112\" y=\"40\" width=\"14\" height=\"40\" rx=\"3\" fill=\"#E9C46A\"/><path d=\"M112 40l3-18 8 3 3 15z\" fill=\"#C0264E\"/><path d=\"M130 22l2 6 6 2-6 2-2 6-2-6-6-2 6-2z\" fill=\"#FFE4A3\"/><path d=\"M28 70l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z\" fill=\"#FFE4A3\"/>"}, "cars": {"a": "#26324A", "b": "#5C80B0", "s": "<rect x=\"0\" y=\"76\" width=\"160\" height=\"14\" fill=\"#17203A\" opacity=\".6\"/><path d=\"M22 70v-14c0-4 2-6 6-7l22-3 12-14c3-3 6-4 10-4h22c5 0 8 2 11 5l12 13 15 4c3 1 5 3 5 7v13z\" fill=\"#F4F6FB\"/><path d=\"M62 34l-8 14h22V32c-5 0-10 1-14 2zm28-2v16h26l-10-12c-3-3-6-4-10-4z\" fill=\"#8FB2D9\"/><circle cx=\"52\" cy=\"72\" r=\"10\" fill=\"#10172C\"/><circle cx=\"52\" cy=\"72\" r=\"4.5\" fill=\"#C9D2E6\"/><circle cx=\"112\" cy=\"72\" r=\"10\" fill=\"#10172C\"/><circle cx=\"112\" cy=\"72\" r=\"4.5\" fill=\"#C9D2E6\"/><path d=\"M22 58h112\" stroke=\"#C9D2E6\" stroke-width=\"2\"/><path d=\"M40 30c8-10 20-10 28 0\" stroke=\"#FF9EB5\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\" opacity=\"0\"/><g fill=\"#FF9EB5\"><circle cx=\"22\" cy=\"52\" r=\"5\"/><circle cx=\"30\" cy=\"46\" r=\"4\"/></g><circle cx=\"26\" cy=\"49\" r=\"2.5\" fill=\"#FFE4A3\"/>"}, "extras": {"a": "#4A2B7A", "b": "#A778E0", "s": "<rect x=\"52\" y=\"54\" width=\"56\" height=\"32\" rx=\"3\" fill=\"#FFD27A\"/><rect x=\"48\" y=\"46\" width=\"64\" height=\"12\" rx=\"3\" fill=\"#FFE4A3\"/><rect x=\"74\" y=\"46\" width=\"12\" height=\"40\" fill=\"#E23D5E\"/><path d=\"M80 46c-10-16-26-10-20-2s14 2 20 2zM80 46c10-16 26-10 20-2s-14 2-20 2z\" fill=\"#E23D5E\"/><g><ellipse cx=\"30\" cy=\"34\" rx=\"12\" ry=\"15\" fill=\"#FF9EB5\"/><path d=\"M30 49c0 10 6 14 12 22\" stroke=\"#fff\" stroke-width=\"1.5\" fill=\"none\"/><ellipse cx=\"128\" cy=\"26\" rx=\"12\" ry=\"15\" fill=\"#6FD0C0\"/><path d=\"M128 41c0 12-8 16-14 28\" stroke=\"#fff\" stroke-width=\"1.5\" fill=\"none\"/><ellipse cx=\"112\" cy=\"14\" rx=\"9\" ry=\"11\" fill=\"#FFD27A\"/><path d=\"M112 25c0 14-12 18-18 30\" stroke=\"#fff\" stroke-width=\"1.5\" fill=\"none\"/></g><g fill=\"#fff\" opacity=\".8\"><circle cx=\"146\" cy=\"60\" r=\"2\"/><circle cx=\"16\" cy=\"64\" r=\"2.5\"/></g>"}, "shop": {"a": "#3B2A5E", "b": "#8A6BC9", "s": "<path d=\"M80 70c-16 0-28-12-28-26s12-26 28-26 28 12 28 26-12 26-28 26z\" fill=\"none\" stroke=\"#FFD27A\" stroke-width=\"7\"/><path d=\"M62 22l8-12h20l8 12-18 14z\" fill=\"#CFEFFF\"/><path d=\"M62 22h36M70 10l10 26M90 10L80 36\" stroke=\"#7FB9DA\" stroke-width=\"1.5\" fill=\"none\"/><path d=\"M62 22l18 14 18-14\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.5\"/><g fill=\"#FFE4A3\"><path d=\"M26 30l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z\"/><path d=\"M134 50l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z\"/><path d=\"M118 14l1 3 3 1-3 1-1 3-1-3-3-1 3-1z\"/></g><ellipse cx=\"80\" cy=\"82\" rx=\"36\" ry=\"5\" fill=\"#241840\" opacity=\".4\"/>"}};
+  function sceneSvg(id) { var s = SCENES[id]; return s ? '<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="g-' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + s.a + '"/><stop offset="1" stop-color="' + s.b + '"/></linearGradient></defs><rect width="160" height="90" fill="url(#g-' + id + ')"/>' + s.s + '</svg>' : ''; }
+  function renderTiles() {
+    var cnt = {}; V.forEach(function (v) { cnt[v.c] = (cnt[v.c] || 0) + 1; });
+    $('tiles').innerHTML = CATS.slice(1).map(function (c) {
+      return '<button type="button" class="tile" data-tile="' + c.id + '"><span class="art">' + sceneSvg(c.id) + '</span><span class="lbl"><b>' + c.label + '</b><span class="meta">' + (cnt[c.id] || 0) + ' listed</span></span></button>';
+    }).join('');
+  }
   function renderGrid() {
+    var front = isFront();
+    ['tiles', 'frontHead'].forEach(function (k) { $(k).hidden = !front; });
+    ['cats', 'count', 'grid'].forEach(function (k) { $(k).hidden = front; });
+    document.querySelector('label.chk').hidden = front;
+    if (front) { renderTiles(); return; }
+    Array.prototype.forEach.call($('cats').children, function (x) { x.setAttribute('aria-pressed', x.getAttribute('data-c') === state.cat); });
     var list = filtered();
     $('count').textContent = list.length + (list.length === 1 ? ' vendor' : ' vendors');
     if (!list.length) { $('grid').innerHTML = '<div class="empty">No vendors match. Try another category, district or search word.</div>'; return; }
@@ -124,6 +140,7 @@
         '<div class="body"><h3>' + esc(v.n) + '</h3>' +
         '<div class="meta">' + esc(v.d) + (v.s ? ' · ' + esc(v.s) : '') + '</div>' +
         '<div class="rate"><span class="stars" aria-hidden="true">' + stars(v.rating) + '</span><b>' + (v.reviews ? v.rating.toFixed(1) : 'New') + '</b><span class="meta">(' + v.reviews + ' reviews)</span></div>' +
+        (v.offer ? '<div class="offerchip">Offer: ' + esc(v.offer.title) + '</div>' : '') +
         (soc ? '<div class="chips soc">' + soc + '</div>' : '') +
         '<div class="foot"><div><div class="price">From ' + lkr(v.p) + '</div><div class="meta">' + esc(UNIT[v.c] || '') + '</div></div>' +
         '<div class="acts"><button class="btn ghost" data-prof="' + esc(v.id) + '">View profile</button><button class="btn" data-contact="' + esc(v.id) + '">Contact</button></div></div></div></article>';
@@ -144,7 +161,19 @@
     if (!b) $('budgetNote').textContent = 'Enter a total budget to see how much your shortlist uses.';
     else if (sum > b) $('budgetNote').innerHTML = '<span class="over">' + lkr(sum - b) + ' over your budget of ' + lkr(b) + '.</span>';
     else $('budgetNote').textContent = lkr(b - sum) + ' left of your ' + lkr(b) + ' budget (' + pct + '% used).';
-    renderCountdown();
+    renderCountdown(); renderOffers();
+  }
+  function renderOffers() {
+    var el = $('offerList');
+    if (!me) { el.innerHTML = '<div class="meta">Log in to get codes for special offers and keep them here.</div>'; return; }
+    if (me.role !== 'couple') { el.innerHTML = '<div class="meta">Offer codes are for couples. Log in with a couple account to see yours.</div>'; return; }
+    el.innerHTML = myClaims.length ? '<div class="short">' + myClaims.map(function (c) {
+      return '<div class="item"><div class="n"><b>' + esc(c.vendor) + '</b><span class="meta">' + esc(c.offer) + (c.until ? ' · until ' + esc(c.until) : '') + '</span></div><div style="text-align:right"><div class="code" style="font-size:1.1rem">' + esc(c.code) + '</div><span class="meta">' + (c.redeemed ? 'Used' : 'Show this to the business') + '</span></div></div>';
+    }).join('') + '</div>' : '<div class="meta">You have no offer codes yet. Open a vendor with a special offer and tap "Get my code".</div>';
+  }
+  function loadClaims() {
+    if (!(me && me.role === 'couple')) { myClaims = []; renderOffers(); return Promise.resolve(); }
+    return api('GET', '/api/my/claims').then(function (r) { myClaims = r.claims; renderOffers(); }, function () {});
   }
   function renderCountdown() {
     var el = $('countdown');
@@ -172,6 +201,17 @@
     if (v.live && v.status !== 'approved') h += '<div class="note">This listing is <b>' + esc(v.status) + '</b> and only you and the admin can see it.</div>';
     if (v.s) h += '<div><h4>Summary</h4><p>' + esc(v.s) + '</p></div>';
     h += '<div><h4>Starting price</h4><p class="price">' + lkr(v.p) + ' <span class="meta">' + esc(UNIT[v.c]) + '</span></p></div>';
+    if (v.offer) {
+      var o = v.offer;
+      h += '<div class="offer"><h4>Special offer for Vivaha couples</h4><p><b>' + esc(o.title) + '</b></p>';
+      if (o.locked) h += '<p class="meta">Log in as a couple on this website to see the details and get your code.</p><div><button class="btn" type="button" id="offerLogin">Log in or sign up</button></div>';
+      else {
+        if (o.text) h += '<p class="pre">' + esc(o.text) + '</p>';
+        if (o.until) h += '<p class="meta">Valid until ' + esc(o.until) + '</p>';
+        if (me && me.role === 'couple') h += o.claim ? '<div><div class="meta">Your code. Show it to the business when you book.</div><div class="code">' + esc(o.claim.code) + '</div>' + (o.claim.redeemed ? '<div class="meta">This code has been used.</div>' : '') + '</div>' : '<div><button class="btn" type="button" data-claim="' + esc(v.id) + '">Get my code</button></div>';
+      }
+      h += '</div>';
+    }
     if (v.about) h += '<div><h4>About</h4><p class="pre">' + esc(v.about) + '</p></div>';
     var smp = lines(v.samples);
     if (smp.length) h += '<div><h4>Sample work and packages</h4><ul style="margin:0;padding-left:20px;display:grid;gap:4px">' + smp.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
@@ -257,10 +297,10 @@
     $('aDlg').showModal();
   }
   function afterAuth() {
-    renderAuth(); details = {}; myVendor = null; filledForm = false; $('bizForm').reset(); formPhotos = []; renderThumbs(); $('bizStatus').hidden = true; $('fToast').textContent = ''; $('fErr').textContent = '';
+    renderAuth(); details = {}; myVendor = null; mySub = null; filledForm = false; loadClaims(); renderMine(); $('bizForm').reset(); formPhotos = []; renderThumbs(); $('bizStatus').hidden = true; $('fToast').textContent = ''; $('fErr').textContent = '';
     if (!$('view-biz').hidden) enterBiz();
     if (!$('view-admin').hidden) enterAdmin();
-    if (openId) openProfile(openId);
+    var rid = openId || reopenId; reopenId = null; if (rid) openProfile(rid);
   }
   function loadMe() {
     return api('GET', '/api/me').then(function (r) { me = r.user; renderAuth(); }, function () { me = null; renderAuth(); });
@@ -278,17 +318,43 @@
   // ---------- business form ----------
   var filledForm = false;
   function statusBadge(v) {
-    var t = { pending: 'Waiting for approval. Couples cannot see your profile yet.', approved: 'Live. Couples can find you in Browse.', rejected: 'Not approved. Update your profile and save to send it for review again.' };
-    return '<div class="box"><span class="status ' + esc(v.status) + '">' + esc(v.status) + '</span> <span>' + t[v.status] + '</span></div>';
+    var t;
+    if (v.status === 'rejected') t = 'Not approved. Update your profile and save to send it for review again.';
+    else if (v.live) t = 'Live. Couples can find you in Browse.';
+    else if (v.status === 'pending') t = 'Waiting for approval.' + (mySub && mySub.active ? '' : ' Couples will see you once you are approved and your membership is paid.');
+    else t = 'Approved, but hidden from couples because your membership is not active. Pay the yearly fee to go live.';
+    return '<div class="box"><span class="status ' + (v.live ? 'approved' : v.status === 'rejected' ? 'rejected' : 'pending') + '">' + (v.live ? 'live' : v.status === 'rejected' ? 'rejected' : 'hidden') + '</span> <span>' + t + '</span></div>';
+  }
+  function fee() { return config.fee.currency + ' ' + config.fee.amount; }
+  function renderSub() {
+    var box = $('subBox'); box.hidden = !(me && me.role === 'vendor');
+    if (box.hidden) return;
+    var s = mySub || { active: false, paidUntil: '', daysLeft: 0 }, html, btn;
+    if (s.active) {
+      html = '<p style="margin:0">Your membership is active until <b>' + esc(s.paidUntil) + '</b> (' + s.daysLeft + ' days left).</p>';
+      if (s.daysLeft <= 30) html += '<p class="warn" style="margin:0">Your membership ends soon. Renew to stay visible. Renewing adds a year on top of the days you have left.</p>';
+      btn = 'Renew for ' + config.fee.days + ' days: ' + fee();
+    } else if (s.paidUntil) {
+      html = '<p class="warn" style="margin:0">Your membership ended on ' + esc(s.paidUntil) + '. Your profile is hidden from couples until you renew. Your details are saved and you can still edit them.</p>';
+      btn = 'Renew for ' + config.fee.days + ' days: ' + fee();
+    } else {
+      html = '<p style="margin:0">Businesses pay a yearly membership fee of <b>' + fee() + '</b> to be listed. It covers ' + config.fee.days + ' days from the day you pay. You can prepare your profile first, and it appears to couples once it is approved and paid.</p>';
+      btn = 'Pay ' + fee() + ' for ' + config.fee.days + ' days';
+    }
+    if (config.mode === 'demo') html += '<p class="meta" style="margin:0">Demo mode: no real money is taken. This is for testing only.</p>';
+    $('subState').innerHTML = html; $('payBtn').textContent = btn;
+  }
+  function loadSub() {
+    return api('GET', '/api/my/subscription').then(function (r) { mySub = r; renderSub(); if (myVendor) { $('bizStatus').innerHTML = statusBadge(myVendor); } }, function () {});
   }
   function enterBiz() {
     var gate = $('bizGate'), form = $('bizForm'), st = $('bizStatus');
     gate.hidden = true; form.hidden = true; st.hidden = true;
     if (!me) { $('bizGateMsg').textContent = 'Create a business account or log in to add your business.'; gate.hidden = false; return; }
     if (me.role !== 'vendor') { $('bizGateMsg').textContent = 'You are logged in with a couple account. Create a business account to list a business.'; gate.hidden = false; return; }
-    form.hidden = false;
+    form.hidden = false; renderSub();
     if (filledForm) return;
-    api('GET', '/api/my/vendor').then(function (r) { myVendor = r.vendor; filledForm = true; fillForm(); }, function (e) { $('fErr').textContent = e.message; });
+    api('GET', '/api/my/vendor').then(function (r) { myVendor = r.vendor; filledForm = true; fillForm(); return loadSub(); }, function (e) { $('fErr').textContent = e.message; });
   }
   function renderThumbs() {
     $('thumbs').innerHTML = formPhotos.map(function (p, i) {
@@ -299,14 +365,21 @@
   function fillForm() {
     var d = myVendor, st = $('bizStatus');
     st.hidden = !d; if (d) st.innerHTML = statusBadge(d);
-    $('fDel').hidden = !d;
+    $('fDel').hidden = !d; $('claimBox').hidden = !d; renderClaims();
     if (!d) { formPhotos = []; renderThumbs(); return; }
+    var mi = d.mine || {}; $('fOfferTitle').value = mi.offerTitle || ''; $('fOfferText').value = mi.offerText || ''; $('fOfferUntil').value = mi.offerUntil || '';
     $('fName').value = d.n; $('fCat').value = d.c; $('fDistrict').value = STANDARD_DISTRICTS.indexOf(d.d) >= 0 ? d.d : 'Colombo';
     $('fPrice').value = d.p || ''; $('fTag').value = d.s || ''; $('fAbout').value = d.about || ''; $('fSamples').value = d.samples || ''; $('fHow').value = d.how || '';
     var ph = d.phones || []; $('fP1').value = ph[0] || ''; $('fP2').value = ph[1] || ''; $('fP3').value = ph[2] || ''; $('fWa').value = d.wa || '';
     var s = d.social || {}; $('fFb').value = s.fb || ''; $('fIg').value = s.ig || ''; $('fTt').value = s.tt || ''; $('fYt').value = s.yt || ''; $('fWeb').value = s.web || '';
     formPhotos = (d.photos || []).map(function (p) { return { id: p.id, data: p.url, caption: p.caption || '', isNew: false }; });
     renderThumbs();
+  }
+  function renderClaims() {
+    var list = (myVendor && myVendor.claims) || [];
+    $('claimList').innerHTML = list.length ? '<div class="short">' + list.map(function (c) {
+      return '<div class="item"><div class="n"><b>' + esc(c.name) + '</b><span class="meta">' + esc(c.code) + ' · ' + new Date(c.created).toLocaleDateString('en-GB') + '</span></div><span class="status ' + (c.redeemed ? 'approved' : 'pending') + '">' + (c.redeemed ? 'used' : 'not used') + '</span></div>';
+    }).join('') + '</div>' : '<div class="meta">No couples have claimed your offer yet.</div>';
   }
   function loadImage(src) { return new Promise(function (res, rej) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = rej; im.src = src; }); }
   function shrink(src, max, q) {
@@ -328,12 +401,16 @@
     if (!(me && me.role === 'admin')) return;
     api('GET', '/api/admin/overview').then(function (r) {
       $('admListings').innerHTML = r.vendors.length ? r.vendors.map(function (v) {
-        return '<div class="admrow"><div class="n"><b>' + esc(v.n) + '</b> <span class="status ' + esc(v.status) + '">' + esc(v.status) + '</span><div class="meta">' + esc(CAT_LABEL[v.c] || v.c) + ' · ' + esc(v.d) + ' · ' + esc(v.email || '') + '</div></div>' +
+        return '<div class="admrow"><div class="n"><b>' + esc(v.n) + '</b> <span class="status ' + esc(v.status) + '">' + esc(v.status) + '</span><div class="meta">' + esc(CAT_LABEL[v.c] || v.c) + ' · ' + esc(v.d) + ' · ' + esc(v.email || '') + '</div><div class="meta">' + (v.paid ? 'Paid until ' + esc(v.paidUntil) : (v.paidUntil ? 'Expired ' + esc(v.paidUntil) : 'Not paid')) + '</div></div>' +
           '<div class="acts"><button class="btn ghost" data-adm="view" data-id="' + esc(v.id) + '">View</button>' +
+          '<button class="btn ghost" data-adm="grant" data-id="' + esc(v.id) + '">Add ' + config.fee.days + ' days</button>' + (v.paid ? '<button class="btn ghost" data-adm="expire" data-id="' + esc(v.id) + '">End membership</button>' : '') +
           (v.status !== 'approved' ? '<button class="btn" data-adm="approved" data-id="' + esc(v.id) + '">Approve</button>' : '') +
           (v.status !== 'rejected' ? '<button class="btn ghost" data-adm="rejected" data-id="' + esc(v.id) + '">Reject</button>' : '') +
           '<button class="danger" data-adm="delete" data-id="' + esc(v.id) + '">Delete</button></div></div>';
       }).join('') : '<div class="meta">No businesses have signed up yet.</div>';
+      $('admPayments').innerHTML = (r.payments || []).length ? r.payments.map(function (x) {
+        return '<div class="admrow"><div class="n"><b>' + esc(x.currency) + ' ' + esc(x.amount) + '</b> <span class="status ' + (x.status === 'paid' ? 'approved' : x.status === 'failed' ? 'rejected' : 'pending') + '">' + esc(x.status) + '</span><div class="meta">' + esc(x.email) + ' · ' + esc(x.provider) + ' · ' + esc(x.order_id) + ' · ' + new Date(x.created).toLocaleString('en-GB') + '</div></div></div>';
+      }).join('') : '<div class="meta">No payments yet. Mode: ' + esc(r.mode) + '.</div>';
       $('admReviews').innerHTML = r.reviews.length ? r.reviews.map(function (x) {
         return '<div class="admrow"><div class="n"><b>' + esc(x.vendor) + '</b> <span class="stars">' + stars(x.rating) + '</span><div class="meta">' + esc(x.name) + ': ' + esc(x.text) + '</div></div><div class="acts"><button class="danger" data-rdel="' + x.id + '">Delete</button></div></div>';
       }).join('') : '<div class="meta">No reviews yet.</div>';
@@ -349,7 +426,7 @@
   $('bizSignup').addEventListener('click', function () { openAuth('signup', 'vendor'); });
   $('bizLogin').addEventListener('click', function () { openAuth('login'); });
   $('pRevs').addEventListener('click', function () {});
-  $('pDlg').addEventListener('click', function (e) { if (e.target === $('pDlg')) $('pDlg').close(); if (e.target.id === 'revLogin') { $('pDlg').close(); openAuth('login'); } });
+  $('pDlg').addEventListener('click', function (e) { if (e.target === $('pDlg')) $('pDlg').close(); if (e.target.id === 'revLogin') { reopenId = openId; $('pDlg').close(); openAuth('login'); } });
   $('aTabLogin').addEventListener('click', function () { setAuthMode('login'); });
   $('aTabSignup').addEventListener('click', function () { setAuthMode('signup'); });
   $('aClose').addEventListener('click', function () { $('aDlg').close(); });
@@ -366,9 +443,14 @@
     }, function (x) { $('aErr').textContent = x.message; }).then(function () { $('aSubmit').disabled = false; });
   });
 
+  $('tiles').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tile]'); if (!b) return;
+    state.cat = b.getAttribute('data-tile'); renderGrid(); window.scrollTo(0, 0);
+  });
   $('cats').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     state.cat = b.getAttribute('data-c');
+    if (state.cat === 'all') { state.q = ''; $('q').value = ''; state.district = 'all'; $('district').value = 'all'; state.offers = false; $('onlyOffers').checked = false; window.scrollTo(0, 0); }
     Array.prototype.forEach.call($('cats').children, function (x) { x.setAttribute('aria-pressed', x === b); });
     renderGrid();
   });
@@ -442,11 +524,12 @@
     var body = { n: $('fName').value.trim(), c: $('fCat').value, d: $('fDistrict').value, s: $('fTag').value.trim(), p: Number($('fPrice').value) || 0,
       about: $('fAbout').value.trim(), samples: $('fSamples').value.trim(), how: $('fHow').value.trim(), phones: phones, wa: $('fWa').value.trim(),
       social: { fb: $('fFb').value.trim(), ig: $('fIg').value.trim(), tt: $('fTt').value.trim(), yt: $('fYt').value.trim(), web: $('fWeb').value.trim() },
+      offerTitle: $('fOfferTitle').value.trim(), offerText: $('fOfferText').value.trim(), offerUntil: $('fOfferUntil').value,
       photos: formPhotos.map(function (p) { return p.isNew ? { data: p.data, caption: p.caption.trim() } : { id: p.id, caption: p.caption.trim() }; }) };
     $('fSave').disabled = true; $('fSave').textContent = 'Saving…';
     api('PUT', '/api/my/vendor', body).then(function (r) {
       myVendor = r.vendor; fillForm(); details = {};
-      $('fToast').textContent = r.vendor.status === 'approved' ? 'Saved. Your changes are live.' : 'Saved. We will review your profile soon.';
+      $('fToast').textContent = r.vendor.live ? 'Saved. Your changes are live.' : 'Saved. Your profile is stored and will go live once it is approved and your membership is paid.';
       return loadVendors();
     }, function (x) { err.textContent = x.message; }).then(function () { $('fSave').disabled = false; $('fSave').textContent = 'Save my profile'; });
   });
@@ -459,12 +542,58 @@
     var key = act ? act + id : 'r' + rid;
     if ((act === 'delete' || rid) && armed !== key) { armed = key; b.textContent = 'Click again to delete'; return; }
     armed = null;
-    var p = rid ? api('DELETE', '/api/admin/reviews/' + rid) : act === 'delete' ? api('DELETE', '/api/admin/vendors/' + encodeURIComponent(id)) : api('POST', '/api/admin/vendors/' + encodeURIComponent(id) + '/status', { status: act });
+    var p = rid ? api('DELETE', '/api/admin/reviews/' + rid) : act === 'grant' ? api('POST', '/api/admin/vendors/' + encodeURIComponent(id) + '/subscription', { days: config.fee.days }) : act === 'expire' ? api('POST', '/api/admin/vendors/' + encodeURIComponent(id) + '/subscription', { days: 0 }) : act === 'delete' ? api('DELETE', '/api/admin/vendors/' + encodeURIComponent(id)) : api('POST', '/api/admin/vendors/' + encodeURIComponent(id) + '/status', { status: act });
     p.then(function () { details = {}; enterAdmin(); return loadVendors(); }, function (x) { $('admListings').insertAdjacentText('afterbegin', x.message); });
+  });
+
+  $('onlyOffers').addEventListener('change', function (e) { state.offers = e.target.checked; renderGrid(); });
+  $('pBody').addEventListener('click', function (e) {
+    if (e.target.id === 'offerLogin') { reopenId = openId; $('pDlg').close(); openAuth('signup', 'couple'); return; }
+    var c = e.target.closest('[data-claim]'); if (!c) return;
+    var id = c.getAttribute('data-claim'); c.disabled = true;
+    api('POST', '/api/vendors/' + encodeURIComponent(id) + '/offer/claim', {}).then(function () { return Promise.all([fetchDetail(id, true), loadClaims()]); }, function (x) { c.disabled = false; $('toast').textContent = x.message; }).then(function (r) { if (r && openId === id) renderProfile(r[0]); });
+  });
+  $('payBtn').addEventListener('click', function () {
+    var btn = $('payBtn'); $('payToast').textContent = ''; $('payExtra').innerHTML = ''; btn.disabled = true;
+    api('POST', '/api/my/subscription/checkout', {}).then(function (r) {
+      if (r.mode === 'payhere') {
+        var f = document.createElement('form'); f.method = 'post'; f.action = r.action; f.hidden = true;
+        Object.keys(r.fields).forEach(function (k) { var i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = r.fields[k]; f.appendChild(i); });
+        document.body.appendChild(f); f.submit(); return;
+      }
+      if (r.mode === 'manual') {
+        $('payExtra').innerHTML = '<div class="paynote"><b>Pay by bank transfer</b><div class="pre">' + esc(r.bank || 'Ask the website admin for the bank details.') + '</div><div>Amount: <b>' + esc(fee()) + '</b></div><div>Use this reference: <span class="code" style="font-size:1.1rem">' + esc(r.reference) + '</span></div><div class="meta">Your profile goes live after the admin confirms the payment.</div></div>';
+        return;
+      }
+      $('payExtra').innerHTML = '<div class="paynote"><b>Demo payment</b><div class="meta">No real money is taken. This only tests the flow.</div><div><button class="btn" type="button" id="demoConfirm">Confirm demo payment of ' + esc(fee()) + '</button></div></div>';
+      $('demoConfirm').addEventListener('click', function () {
+        $('demoConfirm').disabled = true;
+        api('POST', '/api/my/subscription/demo-pay', { orderId: r.orderId }).then(function (s) {
+          mySub = s; $('payExtra').innerHTML = ''; renderSub(); $('payToast').textContent = 'Payment received. Your membership is active.';
+          return api('GET', '/api/my/vendor').then(function (v) { myVendor = v.vendor; fillForm(); return loadVendors(); });
+        }, function (x) { $('payToast').textContent = x.message; });
+      });
+    }, function (x) { $('payToast').textContent = x.message; }).then(function () { btn.disabled = false; });
+  });
+  $('redeemBtn').addEventListener('click', function () {
+    var code = $('redeemCode').value.trim(); if (!code) return;
+    $('redeemMsg').textContent = '';
+    api('POST', '/api/my/offer/redeem', { code: code }).then(function (r) {
+      $('redeemMsg').textContent = 'Confirmed for ' + r.name + '. The code is now marked as used.'; $('redeemCode').value = '';
+      return api('GET', '/api/my/vendor').then(function (v) { myVendor = v.vendor; renderClaims(); });
+    }, function (x) { $('redeemMsg').textContent = x.message; });
   });
 
   setAuthMode('login');
   buildDistricts();
   renderMine();
-  loadMe().then(loadVendors);
+  api('GET', '/api/config').then(function (c) { config = c; renderSub(); }, function () {});
+  loadMe().then(function () { loadClaims(); return loadVendors(); }).then(function () {
+    var q = new URLSearchParams(location.search).get('paid');
+    if (q !== null) {
+      history.replaceState(null, '', location.pathname);
+      showView('biz');
+      $('payToast').textContent = q === '1' ? 'Thank you. Your payment can take a minute to confirm. Refresh this page if the status has not changed.' : 'The payment was cancelled. You were not charged.';
+    }
+  });
 })();

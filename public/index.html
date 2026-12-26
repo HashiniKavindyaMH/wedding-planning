@@ -41,7 +41,10 @@
         </select>
       </div>
     </div>
+    <div class="fronthead" id="frontHead">Choose what you are looking for</div>
+    <div class="tiles" id="tiles"></div>
     <div class="cats" id="cats" role="group" aria-label="Categories"></div>
+    <label class="chk"><input type="checkbox" id="onlyOffers"> Only show special offers for Vivaha couples</label>
     <div class="count" id="count" aria-live="polite"></div>
     <div class="grid" id="grid"></div>
   </section>
@@ -71,6 +74,10 @@
       <p>Send your date, guest count, budget and shortlist to a planner and ask for availability and a quote.</p>
       <div><button class="btn" id="askPlanner" type="button">Message a planner</button></div>
     </div>
+    <div class="box" id="myOffers">
+      <h3>My special offers</h3>
+      <div id="offerList"></div>
+    </div>
   </section>
 
   <section id="view-biz" class="panel" hidden>
@@ -79,6 +86,12 @@
     <div class="box" id="bizGate" hidden>
       <p id="bizGateMsg" style="margin:0"></p>
       <div class="acts"><button class="btn" type="button" id="bizSignup">Create a business account</button><button class="btn ghost" type="button" id="bizLogin">Log in</button></div>
+    </div>
+    <div class="box" id="subBox" hidden>
+      <h3>Yearly membership</h3>
+      <div id="subState"></div>
+      <div class="acts" style="align-items:center"><button class="btn" type="button" id="payBtn">Pay</button><span class="toast" id="payToast" aria-live="polite"></span></div>
+      <div id="payExtra"></div>
     </div>
     <div id="bizStatus" hidden></div>
     <form class="box vform" id="bizForm" novalidate hidden>
@@ -125,6 +138,13 @@
         </div>
         <div class="field"><label for="fWeb">Website</label><input id="fWeb" maxlength="200" placeholder="www.yourbusiness.lk"></div>
       </div>
+      <div class="sec">
+        <h3>Special offer for Vivaha couples</h3>
+        <div class="meta">Couples who log in on this website can see the details and get a code to show you. Leave the title empty if you have no offer.</div>
+        <div class="field"><label for="fOfferTitle">Offer title</label><input id="fOfferTitle" maxlength="60" placeholder="e.g. 10% off for couples who book through Vivaha"></div>
+        <div class="field"><label for="fOfferText">Offer details</label><textarea id="fOfferText" maxlength="300" placeholder="What the couple gets and any conditions."></textarea></div>
+        <div class="field" style="max-width:240px"><label for="fOfferUntil">Valid until (optional)</label><input id="fOfferUntil" type="date"></div>
+      </div>
       <div class="err" id="fErr" role="alert"></div>
       <div class="acts" style="align-items:center">
         <button class="btn" type="submit" id="fSave">Save my profile</button>
@@ -132,11 +152,22 @@
         <span class="toast" id="fToast" aria-live="polite"></span>
       </div>
     </form>
+    <div class="box" id="claimBox" hidden>
+      <h3>Offer codes from couples</h3>
+      <div class="meta">When a couple shows you a code, enter it here to confirm it and mark it as used.</div>
+      <div class="two" style="align-items:end">
+        <div class="field"><label for="redeemCode">Code</label><input id="redeemCode" maxlength="12" placeholder="VIV-XXXXXX" autocomplete="off"></div>
+        <div><button class="btn" type="button" id="redeemBtn">Confirm code</button></div>
+      </div>
+      <div class="toast" id="redeemMsg" aria-live="polite"></div>
+      <div id="claimList"></div>
+    </div>
   </section>
 
   <section id="view-admin" class="panel" hidden>
     <h2>Admin</h2>
     <div class="box"><h3>Business listings</h3><div id="admListings"></div></div>
+    <div class="box"><h3>Payments</h3><div id="admPayments"></div></div>
     <div class="box"><h3>Latest reviews</h3><div id="admReviews"></div></div>
   </section>
 </main>

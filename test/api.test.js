@@ -11,7 +11,7 @@ let app, base, dir;
 
 test.before(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vivaha-'));
-  app = createApp({ dataDir: dir, adminEmail: 'admin@example.com', adminPassword: 'adminpass123', quiet: true });
+  app = createApp({ dataDir: dir, adminEmail: 'admin@example.com', adminPassword: 'adminpass123', quiet: true, paymentMode: 'demo', noLimits: true });
   await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
   base = 'http://127.0.0.1:' + app.server.address().port;
 });
@@ -88,6 +88,17 @@ test('vendor listing lifecycle: pending, admin approval, photos, reviews', async
   const ov = await admin('GET', '/api/admin/overview'); assert.equal(ov.json.vendors.find((x) => x.id === id).status, 'pending');
   assert.equal((await admin('POST', '/api/admin/vendors/' + id + '/status', { status: 'approved' })).status, 200);
 
+  // approved but not paid: still hidden from couples
+  assert.ok(!(await pub('GET', '/api/vendors')).json.vendors.some((x) => x.id === id));
+  assert.equal((await pub('GET', '/api/vendors/' + id)).status, 404);
+  assert.equal((await couple('POST', '/api/vendors/' + id + '/reviews', { rating: 4, text: 'Too early' })).status, 404);
+  assert.equal((await v('GET', '/api/vendors/' + id)).json.live, false);
+  const co = (await v('POST', '/api/my/subscription/checkout', {})).json; assert.equal(co.mode, 'demo');
+  assert.equal((await couple('POST', '/api/my/subscription/demo-pay', { orderId: co.orderId })).status, 403);
+  assert.equal((await v('POST', '/api/my/subscription/demo-pay', { orderId: co.orderId })).status, 200);
+  const twice = (await v('POST', '/api/my/subscription/demo-pay', { orderId: co.orderId })).json; assert.equal(twice.daysLeft, 365);
+  assert.equal((await v('GET', '/api/vendors/' + id)).json.live, true);
+
   const list = (await pub('GET', '/api/vendors')).json.vendors.find((x) => x.id === id);
   assert.ok(list && list.cover && list.cover.startsWith('/uploads/'));
   const photo = await pub('GET', list.cover); assert.equal(photo.status, 200); assert.equal(photo.headers.get('content-type'), 'image/png');
@@ -121,7 +132,105 @@ test('vendor listing lifecycle: pending, admin approval, photos, reviews', async
 });
 
 test('login is rate limited', async () => {
-  const c = client(); let last;
+  const d2 = fs.mkdtempSync(path.join(os.tmpdir(), 'vivaha-rl-'));
+  const a2 = createApp({ dataDir: d2, quiet: true, seed: false, paymentMode: 'demo' });
+  await new Promise((r) => a2.server.listen(0, '127.0.0.1', r));
+  const b2 = 'http://127.0.0.1:' + a2.server.address().port;
+  const c = async (method, url, body) => { const res = await fetch(b2 + url, { method, headers: { 'X-Requested-With': 'vivaha', 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return { status: res.status }; };
+  let last;
   for (let i = 0; i < 10; i++) last = await c('POST', '/api/auth/login', { email: 'ratelimit@example.com', password: 'wrong-wrong' });
   assert.equal(last.status, 429);
+  a2.server.close(); fs.rmSync(d2, { recursive: true, force: true });
+});
+
+async function mkVendor(email, name) {
+  const v = client(); await v('POST', '/api/auth/register', { email, name, password: 'password123', role: 'vendor' });
+  const id = (await v('PUT', '/api/my/vendor', listing({ n: name + ' Studio', photos: [] }))).json.vendor.id;
+  const admin = client(); await admin('POST', '/api/auth/login', { email: 'admin@example.com', password: 'adminpass123' });
+  await admin('POST', '/api/admin/vendors/' + id + '/status', { status: 'approved' });
+  return { v, id, admin };
+}
+
+test('expiry hides a listing, renewal stacks, admin can add or end days', async () => {
+  const { v, id, admin } = await mkVendor('exp@example.com', 'Expiry');
+  const pub = client();
+  assert.equal((await v('GET', '/api/my/subscription')).json.active, false);
+  assert.equal((await admin('POST', '/api/admin/vendors/' + id + '/subscription', { days: 400000 })).status, 400);
+  assert.equal((await admin('POST', '/api/admin/vendors/' + id + '/subscription', { days: 10 })).json.daysLeft, 10);
+  assert.ok((await pub('GET', '/api/vendors')).json.vendors.some((x) => x.id === id));
+  const co = (await v('POST', '/api/my/subscription/checkout', {})).json; await v('POST', '/api/my/subscription/demo-pay', { orderId: co.orderId });
+  assert.equal((await v('GET', '/api/my/subscription')).json.daysLeft, 375);
+  assert.equal((await admin('POST', '/api/admin/vendors/' + id + '/subscription', { days: 0 })).json.active, false);
+  assert.ok(!(await pub('GET', '/api/vendors')).json.vendors.some((x) => x.id === id));
+  // owner can still edit while expired, and it stays hidden
+  assert.equal((await v('PUT', '/api/my/vendor', listing({ n: 'Edited While Expired', photos: [] }))).status, 200);
+  assert.equal((await pub('GET', '/api/vendors/' + id)).status, 404);
+  const ov = (await admin('GET', '/api/admin/overview')).json; assert.ok(ov.payments.length >= 2); assert.equal(ov.mode, 'demo');
+});
+
+test('special offers: locked, claim, redeem once, removal', async () => {
+  const { v, id, admin } = await mkVendor('offer@example.com', 'Offers');
+  await admin('POST', '/api/admin/vendors/' + id + '/subscription', { days: 365 });
+  assert.equal((await v('PUT', '/api/my/vendor', listing({ n: 'Offers Studio', photos: [], offerTitle: '10% off', offerText: 'Show code', offerUntil: '2000-01-01' }))).status, 400);
+  assert.equal((await v('PUT', '/api/my/vendor', listing({ n: 'Offers Studio', photos: [], offerTitle: '10% off', offerText: 'Show code', offerUntil: '2999-12-31' }))).status, 200);
+  const pub = client(); const card = (await pub('GET', '/api/vendors')).json.vendors.find((x) => x.id === id);
+  assert.equal(card.offer.title, '10% off'); assert.equal(card.offer.text, undefined);
+  const anon = (await pub('GET', '/api/vendors/' + id)).json.offer; assert.equal(anon.locked, true); assert.equal(anon.text, null);
+  assert.equal((await pub('POST', '/api/vendors/' + id + '/offer/claim', {})).status, 401);
+  assert.equal((await v('POST', '/api/vendors/' + id + '/offer/claim', {})).status, 403);
+  const c = client(); await c('POST', '/api/auth/register', { email: 'offc@example.com', name: 'Offer Couple', password: 'password123', role: 'couple' });
+  assert.equal((await c('GET', '/api/vendors/' + id)).json.offer.text, 'Show code');
+  const claim = (await c('POST', '/api/vendors/' + id + '/offer/claim', {})).json; assert.match(claim.code, /^VIV-[A-Z2-9]{6}$/);
+  assert.equal((await c('POST', '/api/vendors/' + id + '/offer/claim', {})).json.code, claim.code);
+  assert.equal((await c('GET', '/api/vendors/' + id)).json.offer.claim.code, claim.code);
+  assert.equal((await c('GET', '/api/my/claims')).json.claims[0].vendor, 'Offers Studio');
+  assert.equal((await v('GET', '/api/my/vendor')).json.vendor.claims.length, 1);
+  assert.equal((await v('POST', '/api/my/offer/redeem', { code: 'VIV-NOPE00' })).status, 404);
+  const other = await mkVendor('offer2@example.com', 'Other');
+  assert.equal((await other.v('POST', '/api/my/offer/redeem', { code: claim.code })).status, 404);
+  assert.equal((await v('POST', '/api/my/offer/redeem', { code: claim.code.toLowerCase() })).status, 200);
+  assert.equal((await v('POST', '/api/my/offer/redeem', { code: claim.code })).status, 400);
+  assert.equal((await c('POST', '/api/vendors/s1/offer/claim', {})).status, 404);
+  await v('PUT', '/api/my/vendor', listing({ n: 'Offers Studio', photos: [] }));
+  assert.equal((await pub('GET', '/api/vendors')).json.vendors.find((x) => x.id === id).offer, null);
+  assert.equal((await c('POST', '/api/vendors/' + id + '/offer/claim', {})).status, 404);
+});
+
+test('PayHere notify verifies signature, amount and repeats', async () => {
+  const d3 = fs.mkdtempSync(path.join(os.tmpdir(), 'vivaha-ph-'));
+  assert.throws(() => createApp({ dataDir: d3, quiet: true, seed: false, paymentMode: 'payhere' }), /PAYHERE/);
+  fs.rmSync(d3, { recursive: true, force: true });
+  process.env.PAYHERE_MERCHANT_ID = '1200000'; process.env.PAYHERE_MERCHANT_SECRET = 'sekret'; process.env.PUBLIC_URL = 'https://vivaha.example';
+  const d4 = fs.mkdtempSync(path.join(os.tmpdir(), 'vivaha-ph2-'));
+  const a4 = createApp({ dataDir: d4, quiet: true, seed: false, paymentMode: 'payhere', noLimits: true });
+  delete process.env.PAYHERE_MERCHANT_ID; delete process.env.PAYHERE_MERCHANT_SECRET; delete process.env.PUBLIC_URL;
+  await new Promise((r) => a4.server.listen(0, '127.0.0.1', r));
+  const b4 = 'http://127.0.0.1:' + a4.server.address().port;
+  const md5 = (x) => require('node:crypto').createHash('md5').update(x).digest('hex');
+  const jar = { c: '' };
+  const call = async (method, url, body) => { const res = await fetch(b4 + url, { method, headers: { 'X-Requested-With': 'vivaha', 'Content-Type': 'application/json', Cookie: jar.c }, body: body && JSON.stringify(body) }); const sc = res.headers.get('set-cookie'); if (sc) jar.c = sc.split(';')[0]; return { status: res.status, json: await res.json().catch(() => null), headers: res.headers }; };
+  await call('POST', '/api/auth/register', { email: 'ph@example.com', name: 'Pay Here', password: 'password123', role: 'vendor' });
+  const co = (await call('POST', '/api/my/subscription/checkout', {})).json;
+  assert.equal(co.mode, 'payhere'); assert.equal(co.fields.amount, '50.00');
+  assert.equal(co.fields.hash, md5('1200000' + co.orderId + '50.00' + 'USD' + md5('sekret').toUpperCase()).toUpperCase());
+  assert.equal((await call('POST', '/api/my/subscription/demo-pay', { orderId: co.orderId })).status, 403);
+  const csp = (await fetch(b4 + '/')).headers.get('content-security-policy'); assert.match(csp, /www\.payhere\.lk/);
+  const notify = async (o) => { const f = Object.assign({ merchant_id: '1200000', order_id: co.orderId, payhere_amount: '50.00', payhere_currency: 'USD', status_code: '2', payment_id: 'P1' }, o);
+    if (!f.md5sig) f.md5sig = md5(f.merchant_id + f.order_id + f.payhere_amount + f.payhere_currency + f.status_code + md5('sekret').toUpperCase()).toUpperCase();
+    return (await fetch(b4 + '/api/payments/payhere/notify', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(f) })).status; };
+  assert.equal(await notify({ md5sig: 'FORGED' }), 400);
+  const days = async () => (await call('GET', '/api/my/subscription')).json.daysLeft;
+  assert.equal(await days(), 0);
+  assert.equal(await notify({ payhere_amount: '1.00', md5sig: md5('1200000' + co.orderId + '1.00' + 'USD' + '2' + md5('sekret').toUpperCase()).toUpperCase() }), 400);
+  assert.equal(await days(), 0);
+  assert.equal(await notify({ order_id: 'VIVUNKNOWN', md5sig: md5('1200000VIVUNKNOWN50.00USD2' + md5('sekret').toUpperCase()).toUpperCase() }), 404);
+  assert.equal(await notify({ status_code: '0', md5sig: md5('1200000' + co.orderId + '50.00USD0' + md5('sekret').toUpperCase()).toUpperCase() }), 200);
+  assert.equal(await days(), 0);
+  assert.equal(await notify({}), 200); assert.equal(await days(), 365);
+  assert.equal(await notify({}), 200); assert.equal(await days(), 365);
+  a4.server.close(); fs.rmSync(d4, { recursive: true, force: true });
+});
+
+test('config endpoint', async () => {
+  const r = await client()('GET', '/api/config'); assert.deepEqual(r.json.fee, { amount: '50.00', currency: 'USD', days: 365 }); assert.equal(r.json.mode, 'demo');
 });
