@@ -1,8 +1,39 @@
 # Vivaha Wedding Planner
 
-A wedding marketplace for Sri Lanka. Couples browse venues and vendors, read reviews, save a shortlist with a budget and message vendors on WhatsApp. Businesses create an account and publish a profile with their packages, how they work, photos of finished work, up to three phone numbers and their social media. An admin approves each new business before couples see it. Businesses pay a yearly membership fee (USD 50 by default) to stay listed, and can offer special deals that only couples who log in can see and claim.
+A wedding marketplace for Sri Lanka. Couples browse venues and vendors by category, read reviews, save a shortlist with a budget and claim special offers. Businesses create an account, publish a profile with photos and contact details, and pay a yearly membership to stay listed. An admin approves each business.
 
-There are no third-party packages to install. It needs **Node.js 22.13 or newer** (it uses Node's built-in SQLite).
+**Live demo:** https://wedding-planning-production-f0fc83f8.up.railway.app
+The first load can take a few seconds because the demo sleeps when nobody is using it. Payments are in **demo mode** (no real money), and the data may reset.
+
+![Front page with category pictures](docs/01-front.png)
+
+## What it does
+
+- **Browse by category.** 15 categories (hotels, planners, decoration, western and traditional wear, ceremony and tradition services, cakes, cards, photo and video, music, catering, bridal beauty, cars, extras, shops), then search and filter by district and price.
+- **Reviews.** Logged-in couples post one review per business. Sample listings are clearly marked and cannot be reviewed.
+- **Business profiles.** Packages, how they work, up to 8 photos, up to three phone numbers, WhatsApp and social links. Businesses can edit their profile any time.
+- **Yearly membership.** A business pays USD 50 for 365 days. When it ends, the profile is hidden (but kept and editable) until renewed. Renewing stacks on the days left.
+- **Special offers.** A business adds an offer. Logged-in couples see the details and get a unique code (like `VIV-7K3M9Q`), and the business marks it used once.
+- **Admin.** Approve or reject businesses, add or end memberships, see payments, remove reviews.
+- **Payments.** PayHere (cards, Sri Lanka) with signature verification, bank transfer confirmed by the admin, or a demo mode for testing.
+
+| Category page | Business profile |
+| --- | --- |
+| ![Category](docs/02-category.png) | ![Profile](docs/03-profile.png) |
+
+| Yearly membership (business) | Admin |
+| --- | --- |
+| ![Membership](docs/04-membership.png) | ![Admin](docs/05-admin.png) |
+
+## How to try the demo
+
+1. Sign up as **a business**, fill in the profile, press **Save**, then **Pay** and confirm the demo payment.
+2. Sign up as **a couple** in another browser window to browse, save favourites and review.
+3. The profile appears to couples once an admin approves it. (The admin login is not published. Run it locally to use the admin tab.)
+
+## Built with
+
+Node.js (no framework or npm packages), SQLite (`node:sqlite`), plain HTML, CSS and JavaScript. Passwords are hashed with scrypt, sessions use HttpOnly cookies, state-changing requests are CSRF-checked, there is a strict Content-Security-Policy and rate limiting, and uploaded photos are validated by content. There are 9 automated tests (`npm test`) covering accounts, approval, expiry and renewal, offers and PayHere signature checks. Deployed on Railway with a Dockerfile.
 
 ## Run it on your computer
 
